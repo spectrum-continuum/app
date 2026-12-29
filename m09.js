@@ -1,9 +1,9 @@
-// Connects the chat to Spectrum M0.9 (see m09.worker.js). Same generate(messages, signal) as model.js.
+// Connects the chat to Spectrum M1 and M0.9 (see m09.worker.js). Same generate(messages, signal) as model.js.
 (() => {
   let worker;
   let asked = 0;
 
-  async function* generate(messages, signal, onStatus = () => {}) {
+  async function* generate(model, messages, signal, onStatus = () => {}) {
     worker ??= new Worker('m09.worker.js', { type: 'module' });
     const id = ++asked;
     const queue = [];
@@ -16,7 +16,7 @@
     used.addEventListener('message', listen);
     used.addEventListener('error', broke);
     signal.addEventListener('abort', stop);
-    used.postMessage({ id, question: messages.at(-1).content }); // M0.9 only reads the newest message
+    used.postMessage({ id, model, messages: messages.map(({ role, content }) => ({ role, content })) });
     try {
       while (!signal.aborted) {
         if (!queue.length) await new Promise(done => { wake = done; });
@@ -33,7 +33,7 @@
     }
   }
 
-  // Can it be used here? A website gets it from Hugging Face; this Mac needs its downloaded copy.
+  // Can M0.9 be used here? A website gets it from Hugging Face; this Mac needs its downloaded copy.
   async function available() {
     if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return true;
     try {
@@ -44,5 +44,6 @@
     }
   }
 
-  window.m09 = { generate, available };
+  window.m1 = { generate: (...args) => generate('m1', ...args) };
+  window.m09 = { generate: (...args) => generate('m0.9', ...args), available };
 })();
