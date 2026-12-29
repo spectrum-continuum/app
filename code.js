@@ -32,6 +32,20 @@
     return out;
   }
 
-  if (typeof module !== 'undefined') module.exports = { blocks, tables };
-  else window.code = { blocks, tables };
+  // Splits a line of prose at `code` and **bold**: each piece is a string, or { tag, text }.
+  // Stars touching a letter or number are left alone, so 2**3 stays a sum.
+  const MARKS = /`([^`\n]+)`|(?<![\w*])\*\*(?![\s*])(.+?)(?<![\s*])\*\*(?![\w*])/g;
+  function inline(text) {
+    const out = [];
+    let end = 0;
+    for (const found of text.matchAll(MARKS)) {
+      out.push(text.slice(end, found.index), found[1] ? { tag: 'code', text: found[1] } : { tag: 'strong', text: found[2] });
+      end = found.index + found[0].length;
+    }
+    out.push(text.slice(end));
+    return out.filter(Boolean);
+  }
+
+  if (typeof module !== 'undefined') module.exports = { blocks, tables, inline };
+  else window.code = { blocks, tables, inline };
 })();

@@ -17,7 +17,7 @@ const MODELS = {
 const MAX_QUESTION = 2000; // letters; keeps a very long paste from stalling the model
 const WINDOW = 512; // tokens M1 was trained to see, question and reply together
 const M1_REPLY = 400;
-const M1_QUESTION = 312; // a long question may take more than the history does; its reply is then shorter
+const M1_PROMPT = 312; // history and question; a long one leaves a shorter reply, never under 200
 const stoppers = new Map();
 const status = text => postMessage({ status: text });
 
@@ -61,7 +61,7 @@ async function answer(id, which, messages, stop) {
   const m1 = which === 'm1';
   const size = text => tokenizer.encode(text).length;
   const prompt = m1
-    ? chatPrompt(messages, text => size(text) <= WINDOW - M1_REPLY, text => size(text) <= M1_QUESTION)
+    ? chatPrompt(messages, text => size(text) <= M1_PROMPT)
     : `User: ${messages.at(-1).content.slice(-MAX_QUESTION)}\nSpectrum:`;
   const streamer = new TextStreamer(tokenizer, {
     skip_prompt: true,

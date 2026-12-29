@@ -143,10 +143,24 @@ function copyButton(read, label) {
   return button;
 }
 
+// Nodes for a piece of prose. Everything goes in as text, never as HTML.
+function marked(text) {
+  return code.inline(text).map(piece => {
+    if (typeof piece === 'string') return piece;
+    const node = element(piece.tag);
+    node.append(...(piece.tag === 'strong' ? marked(piece.text) : [piece.text]));
+    return node;
+  });
+}
+
 function table([head, ...rows]) {
   const row = (tag, cells) => {
     const tr = element('tr', {});
-    tr.append(...cells.map(cell => element(tag, { textContent: cell })));
+    tr.append(...cells.map(cell => {
+      const td = element(tag);
+      td.append(...marked(cell));
+      return td;
+    }));
     return tr;
   };
   const top = element('thead', {});
@@ -160,12 +174,12 @@ function table([head, ...rows]) {
   return box;
 }
 
-// Shows a reply, with code in its own box and tables as tables.
+// Shows a reply, with code in its own box, tables as tables, and bold and inline code.
 function write(text, content) {
   text.raw = content; // what [copy] takes
   text.replaceChildren(...code.blocks(content).flatMap((part, i) => {
     if (!part) return [];
-    if (i % 2 === 0) return code.tables(part).map(piece => (typeof piece === 'string' ? piece : table(piece)));
+    if (i % 2 === 0) return code.tables(part).flatMap(piece => (typeof piece === 'string' ? marked(piece) : table(piece)));
     const box = element('div', { className: 'code' });
     box.append(element('pre', { textContent: part, tabIndex: 0 }), copyButton(() => part, 'Copy code'));
     return [box];
