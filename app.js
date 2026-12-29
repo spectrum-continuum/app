@@ -69,8 +69,42 @@ function chatRow(chat) {
   }
   const del = element('button', { type: 'button', className: 'delete', textContent: 'x', onclick: () => drop(chat) });
   del.setAttribute('aria-label', `Delete chat: ${chat.title}`);
-  row.append(open, del);
+  const rename = element('button', { type: 'button', className: 'rename', textContent: '✎', onclick: () => edit(row, chat) });
+  rename.setAttribute('aria-label', `Rename chat: ${chat.title}`);
+  row.append(open, rename, del);
   return row;
+}
+
+// Swaps the chat's name for a text box. Enter or clicking away keeps the new name; Escape does not.
+function edit(row, chat) {
+  const input = element('input', { className: 'name', value: chat.title, maxLength: 60 });
+  input.setAttribute('aria-label', 'Chat name');
+  let done = false;
+  const finish = (keepIt, refocus) => {
+    if (done) return; // removing the box also blurs it
+    done = true;
+    const title = input.value.trim();
+    if (keepIt && title && title !== chat.title) {
+      chat.title = title;
+      if (chat.id === current.id) current.title = title; // or the next save would bring the old name back
+      history('save', chat);
+    }
+    // A click elsewhere must land first, and drawing the list again would swallow it.
+    if (refocus) {
+      renderChats();
+      $('chats').querySelector('.current .open')?.focus();
+    } else setTimeout(renderChats, 200);
+  };
+  input.onkeydown = event => {
+    if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
+    event.preventDefault();
+    event.stopPropagation(); // Escape must not also close the side panel
+    finish(event.key === 'Enter', true);
+  };
+  input.onblur = () => finish(true, false);
+  row.replaceChildren(input);
+  input.focus();
+  input.select();
 }
 
 function renderChats() {
@@ -264,7 +298,11 @@ function toggleModels(open) {
   if (open) document.querySelector('[name="model"]:checked').focus();
 }
 $('model').onclick = () => toggleModels($('models').hidden);
-$('models').onchange = () => { running?.abort(); refresh(); };
+$('models').onchange = () => {
+  running?.abort();
+  if (chosenModel() !== 'p0.1') bigModel.use(chosenModel()); // stop getting the one just left
+  refresh();
+};
 // Arrow keys also "click" a radio, with detail 0: only a real click closes the menu.
 $('models').onclick = event => { if (event.detail && event.target.closest('label')) { toggleModels(false); $('input').focus(); } };
 document.addEventListener('pointerdown', event => {

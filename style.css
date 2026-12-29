@@ -70,14 +70,15 @@ main.pane:focus-within { border-color: var(--accent); }
 .chat { display: flex; }
 .chat button { min-height: 2.25rem; }
 .chat .open { flex: 1; min-width: 0; padding: 0 .5rem; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.chat .delete { width: 2.25rem; }
+.chat .delete, .chat .rename { width: 2.25rem; }
+.chat .name { flex: 1; min-width: 0; min-height: 2.25rem; padding: 0 .5rem; font: inherit; color: var(--text); background: var(--mantle); border: 1px solid var(--accent); }
 .row:hover, .row[aria-expanded="true"], .chat:hover { background: var(--surface0); }
 .chat.current { background: var(--accent); color: var(--crust); }
 .chat .delete:hover { background: var(--red); color: var(--crust); }
 .chat :focus-visible, .row:focus-visible { outline-offset: -2px; }
 .chat.current :focus-visible { outline-color: var(--crust); }
 @media (hover: hover) {
-  .chat:not(:hover, :focus-within) .delete { opacity: 0; }
+  .chat:not(:hover, :focus-within) :is(.delete, .rename) { opacity: 0; }
 }
 
 /* Conversation */

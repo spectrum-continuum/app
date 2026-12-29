@@ -1,9 +1,21 @@
 // Connects the chat to Spectrum M1 and M0.9 (see m09.worker.js). Same generate(messages, signal) as model.js.
 (() => {
   let worker;
+  let has; // the model the worker is getting or holding
   let asked = 0;
 
+  // Stops the worker if it is busy with a different model. That also stops that model's download;
+  // otherwise the new model would wait behind it.
+  function use(model) {
+    if (worker && has !== model) {
+      worker.terminate();
+      worker = null;
+    }
+  }
+
   async function* generate(model, messages, signal, onStatus = () => {}) {
+    use(model);
+    has = model;
     worker ??= new Worker('m09.worker.js', { type: 'module' });
     const id = ++asked;
     const queue = [];
@@ -44,6 +56,7 @@
     }
   }
 
+  window.bigModel = { use };
   window.m1 = { generate: (...args) => generate('m1', ...args) };
   window.m09 = { generate: (...args) => generate('m0.9', ...args), available };
 })();

@@ -21,15 +21,12 @@ const M1_QUESTION = 312; // a long question may take more than the history does;
 const stoppers = new Map();
 const status = text => postMessage({ status: text });
 
-let loaded; // only one model stays in memory
+let loading; // a worker only ever gets one model: m09.js starts a new worker to change
 function load(id) {
-  if (loaded?.id === id) return loaded.ready;
-  const old = loaded;
+  if (loading) return loading;
   const { name, repo, revision, folder } = MODELS[id];
   const local = onThisMac && Boolean(folder);
-  const current = loaded = { id };
-  current.ready = (async () => {
-    await old?.ready.then(([, model]) => model.dispose(), () => {});
+  loading = (async () => {
     env.allowLocalModels = local; // off by default in a worker
     env.allowRemoteModels = !local;
     env.useBrowserCache = !local; // keep a download; this Mac's copy needs no second one
@@ -52,8 +49,8 @@ function load(id) {
     }
     return [tokenizer, model];
   })();
-  current.ready.catch(() => { if (loaded === current) loaded = null; }); // so the next message tries again
-  return current.ready;
+  loading.catch(() => { loading = null; }); // so the next message tries again
+  return loading;
 }
 
 async function answer(id, which, messages, stop) {
