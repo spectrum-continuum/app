@@ -122,6 +122,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #models { position: absolute; z-index: 5; right: calc(var(--control) + .5rem); bottom: calc(100% + .5rem); width: 17rem; background: var(--mantle); border: 1px solid var(--accent); }
 #models label { display: flex; align-items: start; gap: 1ch; padding: .5rem 1ch; cursor: pointer; }
 #models label:hover { background: var(--surface0); }
+#models h3 { margin: .25rem 0 0; padding: .5rem 1ch .15rem; border-top: 1px solid var(--surface0); font-size: .8rem; font-weight: normal; color: var(--subtext); }
 #models small { display: block; font-size: .8rem; color: var(--subtext); }
 #notice { padding-top: .5rem; font-size: .8rem; color: var(--subtext); }
 #error { margin-bottom: .5rem; padding: .5rem 1ch; border: 1px solid var(--red); color: var(--red); }

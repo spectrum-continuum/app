@@ -22,12 +22,11 @@ function history(action, ...args) {
   }
 }
 
-const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1' };
+const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9' };
 const engine = id => ({ 'p0.1': window.model, 'm0.9': window.m09 })[id];
 const NOTICES = {
   'p0.1': 'P0.1 is often wrong and only reads your latest message.',
   'm0.9': 'M0.9 can be wrong and agree with false claims. It only reads your latest message.',
-  m1: 'Spectrum M1 isn’t available yet. Switch to another model to send.',
 };
 
 // On this Mac M0.9 needs its downloaded copy; a website gets it from Hugging Face.
@@ -37,14 +36,13 @@ const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: pyt
 const M09_NO_GPU = 'M0.9 needs a browser with WebGPU. Switch to P0.1 to send.';
 const chosenModel = () => document.querySelector('[name="model"]:checked').value;
 
-// Send doubles as Stop. Spectrum M1 has no model yet, so it cannot send.
+// Send doubles as Stop.
 function refresh() {
   const id = chosenModel();
   const missing = id === 'm0.9' && m09Missing;
-  const ready = Boolean(engine(id)) && !missing;
   document.body.classList.toggle('busy', Boolean(running));
   $('send').setAttribute('aria-label', running ? 'Stop' : 'Send');
-  $('send').disabled = !running && !ready;
+  $('send').disabled = !running && missing;
   $('model-name').textContent = MODELS[id];
   $('model').setAttribute('aria-label', `Model: Spectrum ${MODELS[id]}`);
   $('notice').textContent = missing ? (navigator.gpu ? M09_MISSING : M09_NO_GPU) : NOTICES[id];
@@ -316,13 +314,14 @@ refresh();
 history();
 show(fresh());
 if (!onThisMac) {
-  $('m09-about').textContent = 'Early test, 820 MB download';
+  $('m09-about').textContent = 'Our newest model, for short questions. 820 MB download';
   NOTICES['m0.9'] = 'M0.9 downloads about 820 MB the first time. It can be wrong and agree with false claims.';
   refresh();
 }
 m09.available().then(found => {
   if (found && navigator.gpu) return;
   m09Missing = true;
+  if (chosenModel() === 'm0.9') document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
   $('m09-about').textContent = navigator.gpu ? 'Not downloaded yet' : 'Needs WebGPU';
   refresh();
 });
