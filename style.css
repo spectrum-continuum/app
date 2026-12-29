@@ -1,0 +1,179 @@
+/* Every theme sets the same grays, plus the seven rainbow colors: mauve, blue, sky, green, yellow, peach, red. */
+/* Catppuccin Mocha: https://catppuccin.com/palette */
+:root {
+  --rosewater: #f5e0dc; --flamingo: #f2cdcd; --pink: #f5c2e7; --mauve: #cba6f7; --red: #f38ba8; --maroon: #eba0ac; --peach: #fab387;
+  --yellow: #f9e2af; --green: #a6e3a1; --teal: #94e2d5; --sky: #89dceb; --sapphire: #74c7ec; --blue: #89b4fa; --lavender: #b4befe;
+  --text: #cdd6f4; --subtext: #a6adc8; --overlay: #6c7086; --surface1: #45475a; --surface0: #313244; --base: #1e1e2e; --mantle: #181825; --crust: #11111b;
+  color-scheme: dark;
+}
+/* Gruvbox dark: https://github.com/morhetz/gruvbox */
+[data-theme="gruvbox"] {
+  --red: #fb4934; --orange: #fe8019; --yellow: #fabd2f; --green: #b8bb26; --aqua: #8ec07c; --blue: #83a598; --purple: #d3869b;
+  --mauve: var(--purple); --sky: var(--aqua); --peach: var(--orange); --maroon: #fe8019;
+  --text: #ebdbb2; --subtext: #bdae93; --overlay: #7c6f64; --surface1: #504945; --surface0: #3c3836; --base: #282828; --mantle: #1d2021; --crust: #1d2021;
+}
+[data-theme="black"] {
+  --mauve: #6a2bff; --blue: #1c62ff; --sky: #12c4e6; --green: #2fd362; --yellow: #ffe04a; --peach: #ff8a1f; --red: #f5222d; --maroon: #ff6b6b;
+  --text: #fff; --subtext: #a8a8a8; --overlay: #6a6a6a; --surface1: #3a3a3a; --surface0: #1c1c1c; --base: #000; --mantle: #0e0e0e; --crust: #000;
+}
+[data-theme="white"] {
+  --mauve: #6a2bff; --blue: #1c62ff; --sky: #12c4e6; --green: #2fd362; --yellow: #ffe04a; --peach: #ff8a1f; --red: #d0101c; --maroon: #a00c16;
+  --text: #000; --subtext: #595959; --overlay: #8a8a8a; --surface1: #c8c8c8; --surface0: #ebebeb; --base: #fff; --mantle: #f5f5f5; --crust: #fff;
+  color-scheme: light;
+}
+
+:root {
+  --mono: Hack, ui-monospace, Menlo, monospace;
+  --control: 3rem;
+  --column: 46rem;
+  accent-color: var(--accent);
+}
+
+*, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+[hidden] { display: none !important; }
+html { background: var(--base); }
+body { margin: 0; height: 100dvh; padding: 1.4rem .75rem .75rem; display: flex; gap: .75rem; overflow: hidden; color: var(--text); font: 400 .9rem/1.5 var(--mono); font-variant-ligatures: none; }
+h1, h2, p, ol, ul, pre, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; font: inherit; }
+ol, ul { list-style: none; }
+i { font-style: normal; }
+button, textarea { font: inherit; color: inherit; }
+button { padding: 0; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+::selection { background: var(--accent); color: var(--crust); }
+* { scrollbar-width: thin; scrollbar-color: var(--surface1) transparent; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A pane is a box whose title sits on its top border. */
+.pane { position: relative; border: 1px solid var(--overlay); background: var(--base); }
+main.pane:focus-within { border-color: var(--accent); }
+#side-toggle, #theme-title, #theme-close { position: absolute; z-index: 2; top: -.8em; padding: 0 1ch; background: var(--base); line-height: 1.5; }
+#side-toggle, #theme-title { left: 1ch; }
+#theme-close { right: 1ch; }
+#side-toggle::after, #theme-close::after { content: ""; position: absolute; inset: -.7rem 0; } /* a taller target than the text */
+#side-toggle:hover, #theme-close:hover { background: var(--accent); color: var(--crust); }
+
+/* Rainbow bar, in blocks. While a reply is being written, light steps along it. */
+#rainbow { position: fixed; z-index: 30; inset: 0 0 auto; height: .4rem; overflow: hidden;
+  background: linear-gradient(90deg, var(--mauve) 0 14.28%, var(--blue) 0 28.57%, var(--sky) 0 42.85%, var(--green) 0 57.14%, var(--yellow) 0 71.42%, var(--peach) 0 85.71%, var(--red) 0); }
+#rainbow::after { content: ""; position: absolute; inset: 0; width: 14.29%; translate: -100%; background: #fff; }
+
+/* Chats */
+#side { flex: none; width: 17rem; display: flex; flex-direction: column; padding: 1rem .5rem .5rem; }
+.side-closed #side { display: none; }
+.brand { display: flex; align-items: center; gap: 1.5ch; padding: 0 .5rem 1rem; }
+.mark { flex: none; font-size: .62em; line-height: 1; color: var(--accent); }
+.brand .mark { font-size: .8em; }
+.row { display: flex; align-items: center; gap: 1ch; min-height: 2.5rem; padding: 0 .5rem; text-align: left; }
+.row i { color: var(--accent); }
+#chats { flex: 1; min-height: 0; overflow-y: auto; }
+#chats h2 { padding: .9rem .5rem .25rem; color: var(--subtext); }
+.chat { display: flex; }
+.chat button { min-height: 2.25rem; }
+.chat .open { flex: 1; min-width: 0; padding: 0 .5rem; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat .delete { width: 2.25rem; }
+.row:hover, .row[aria-expanded="true"], .chat:hover { background: var(--surface0); }
+.chat.current { background: var(--accent); color: var(--crust); }
+.chat .delete:hover { background: var(--red); color: var(--crust); }
+.chat :focus-visible, .row:focus-visible { outline-offset: -2px; }
+.chat.current :focus-visible { outline-color: var(--crust); }
+@media (hover: hover) {
+  .chat:not(:hover, :focus-within) .delete { opacity: 0; }
+}
+
+/* Conversation */
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#log { container-type: inline-size; flex: 1; min-height: 0; overflow: hidden auto; padding: 1.75rem 1.25rem 1rem; }
+#messages { max-width: var(--column); margin-inline: auto; display: grid; gap: 1.25rem; font-size: var(--size); line-height: 1.6; }
+#messages li { display: grid; grid-template-columns: 3.2ch minmax(0, 1fr) auto; align-items: start; column-gap: 1ch; }
+#messages .text { grid-column: 2; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#messages .user { padding: .6rem 0; background: var(--surface0); box-shadow: inset 3px 0 var(--accent); }
+.user::before { content: ">"; grid-column: 1; justify-self: end; padding-right: .5ch; color: var(--accent); }
+.mark { grid-column: 1; align-self: start; justify-self: end; }
+.copy { grid-column: 3; padding: 0 1ch; font-size: .8rem; line-height: calc(var(--size) * 1.6); color: var(--subtext); }
+.copy:hover { background: var(--accent); color: var(--crust); }
+.writing .copy { visibility: hidden; }
+.thinking .text { color: var(--subtext); }
+.writing .text::after { content: "█"; color: var(--accent); }
+
+/* Empty chat: the logo as a light source, colored by distance from its center. */
+#empty { max-width: var(--column); min-height: 100%; margin-inline: auto; display: flex; flex-direction: column; justify-content: center; gap: 2.5rem; }
+#art { align-self: center; font-size: min(.85rem, calc(100cqi / 50)); line-height: 1.1; user-select: none; -webkit-user-select: none;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: radial-gradient(circle, var(--text) 0 8.5em, var(--mauve) 9.5em, var(--blue) 11.8em, var(--sky) 14em, var(--green) 16.3em, var(--yellow) 18.6em, var(--peach) 20.8em, var(--red) 23em); }
+#empty h1 { text-align: center; font-size: 1.1rem; }
+
+/* Message bar. Both halves stretch, so the box and Send are always the same height. */
+.dock { padding: 0 1.25rem .75rem; }
+.dock > * { max-width: var(--column); margin-inline: auto; }
+#form { position: relative; display: flex; align-items: stretch; gap: .5rem; }
+.box { flex: 1; min-width: 0; display: flex; align-items: start; background: var(--mantle); border: 1px solid var(--overlay); }
+.box:focus-within { border-color: var(--accent); }
+.prompt { padding: calc((var(--control) - 2px - 1.5rem) / 2) 1ch; line-height: 1.5rem; color: var(--accent); }
+#input { flex: 1; min-width: 0; height: calc(var(--control) - 2px); max-height: 12rem; padding: calc((var(--control) - 2px - 1.5rem) / 2) 0; line-height: 1.5rem; resize: none; background: none; border: 0; outline: 0; caret-color: var(--accent); caret-shape: block; }
+#input::placeholder { color: var(--subtext); opacity: 1; white-space: nowrap; }
+#model { align-self: end; display: flex; align-items: center; gap: 1ch; height: calc(var(--control) - 2px); padding: 0 1.5ch; white-space: nowrap; }
+#model span + span { font-size: .7em; color: var(--accent); }
+#model:hover, #model[aria-expanded="true"] { background: var(--surface0); }
+#send { flex: none; width: var(--control); font-size: 1.2rem; background: var(--accent); color: var(--crust); }
+#send:hover { background: var(--subtext); }
+#send:disabled { background: var(--surface0); color: var(--subtext); cursor: default; }
+#send .stop, .busy #send .up { display: none; }
+.busy #send .stop { display: inline; }
+#models { position: absolute; z-index: 5; right: calc(var(--control) + .5rem); bottom: calc(100% + .5rem); width: 17rem; background: var(--mantle); border: 1px solid var(--accent); }
+#models label { display: flex; align-items: start; gap: 1ch; padding: .5rem 1ch; cursor: pointer; }
+#models label:hover { background: var(--surface0); }
+#models small { display: block; font-size: .8rem; color: var(--subtext); }
+#notice { padding-top: .5rem; font-size: .8rem; color: var(--subtext); }
+#error { margin-bottom: .5rem; padding: .5rem 1ch; border: 1px solid var(--red); color: var(--red); }
+
+/* Radio buttons drawn as text: ( ) and (*) */
+input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; margin: 0; font: inherit; color: var(--accent); white-space: pre; cursor: pointer; }
+input[type="radio"]::before { content: "( )"; }
+input[type="radio"]:checked::before { content: "(*)"; }
+
+/* Theme */
+#theme { flex: none; width: 19rem; }
+#theme-form { height: 100%; display: grid; align-content: start; gap: 1.5rem; padding: 1.25rem 1rem 1rem; overflow-y: auto; }
+#theme-form legend, .slider span { padding-bottom: .5rem; color: var(--subtext); }
+.options { display: grid; grid-template-columns: 1fr 1fr; }
+.options label { display: flex; align-items: center; gap: 1ch; min-height: 2.1rem; padding: 0 .5ch; color: var(--swatch, inherit); cursor: pointer; }
+.options input { color: inherit; }
+.options label:hover { background: var(--surface0); }
+.slider { display: grid; }
+.slider input { appearance: none; -webkit-appearance: none; width: 100%; height: 1.5rem; margin: 0; cursor: pointer; background: linear-gradient(var(--overlay), var(--overlay)) center / 100% 2px no-repeat; }
+.slider input::-webkit-slider-thumb { -webkit-appearance: none; width: .75rem; height: 1.5rem; background: var(--accent); }
+.slider input::-moz-range-thumb { width: .75rem; height: 1.5rem; border: 0; background: var(--accent); }
+.plain, .solid { min-height: 2.5rem; padding: 0 2ch; border: 1px solid var(--overlay); }
+.plain:hover { background: var(--surface0); }
+.solid { background: var(--red); border-color: var(--red); color: var(--crust); }
+.solid:hover { background: var(--maroon); }
+
+dialog { width: min(26rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--red); background: var(--base); color: var(--text); }
+dialog::backdrop, #scrim { background: #000a; }
+dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: anywhere; }
+.actions { display: flex; justify-content: end; gap: .5rem; }
+
+#scrim { position: fixed; z-index: 9; inset: 0; }
+@media (max-width: 1000px) {
+  /* No room for both panels: Theme takes the place of the chat list, so the chat stays visible. */
+  body:has(#theme:not([hidden])) #side { display: none; }
+}
+@media (max-width: 700px) {
+  body { padding: 1.4rem .4rem .4rem; }
+  #side { position: fixed; z-index: 10; inset: 1.4rem auto .4rem .4rem; }
+  /* Over the lower part, so the chat stays visible while you change it. */
+  #theme { position: fixed; z-index: 10; inset: auto .4rem .4rem; width: auto; }
+  #theme-form { max-height: 60dvh; }
+  #log { padding-inline: .75rem; }
+  .dock { padding-inline: .5rem; }
+}
+
+/* Effects move in steps, like a terminal. None run for people who ask their computer for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .busy #rainbow::after { animation: travel 1.4s steps(8) infinite; }
+  .writing .text::after { animation: blink 1s steps(1) infinite; }
+  .writing .mark { animation: hues 1.4s steps(1) infinite; }
+}
+@keyframes travel { to { translate: 700%; } }
+@keyframes blink { 50% { opacity: 0; color: transparent; } }
+@keyframes hues { 0% { color: var(--mauve); } 14% { color: var(--blue); } 28% { color: var(--sky); } 42% { color: var(--green); } 57% { color: var(--yellow); } 71% { color: var(--peach); } 85% { color: var(--red); } }

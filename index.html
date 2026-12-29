@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectrum</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css">
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+  <div id="rainbow" aria-hidden="true"></div>
+
+  <aside id="side" class="pane" aria-label="Chats">
+    <div class="brand"><pre class="mark" aria-hidden="true"></pre>Spectrum</div>
+    <button id="new" class="row" type="button"><i aria-hidden="true">+</i>New chat</button>
+    <nav id="chats" aria-label="Past chats"></nav>
+    <button id="theme-open" class="row" type="button" aria-expanded="false" aria-controls="theme"><i aria-hidden="true">*</i>Theme</button>
+  </aside>
+  <div id="scrim" hidden></div>
+
+  <main class="pane">
+    <button id="side-toggle" type="button" aria-controls="side">[chats]</button>
+
+    <div id="log">
+      <section id="empty">
+        <pre id="art" aria-hidden="true"></pre>
+        <h1>Say something to Spectrum</h1>
+      </section>
+      <ol id="messages"></ol>
+    </div>
+
+    <div class="dock">
+      <p id="error" role="alert" hidden></p>
+      <form id="form">
+        <div class="box">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <label class="hidden" for="input">Message</label>
+          <textarea id="input" rows="1" placeholder="Message Spectrum"></textarea>
+          <button id="model" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="models">
+            <span id="model-name"></span>
+            <span aria-hidden="true">▲</span>
+          </button>
+          <fieldset id="models" hidden>
+            <legend class="hidden">Model</legend>
+            <label><input type="radio" name="model" value="p0.1" checked><span>Spectrum P0.1<small>Early prototype</small></span></label>
+            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">Early test</small></span></label>
+            <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small>Not available yet</small></span></label>
+          </fieldset>
+        </div>
+        <button id="send" aria-label="Send">
+          <span class="up" aria-hidden="true">↵</span>
+          <span class="stop" aria-hidden="true">■</span>
+        </button>
+      </form>
+      <p id="notice" role="status"></p>
+    </div>
+    <p id="announce" class="hidden" aria-live="polite"></p>
+  </main>
+
+  <aside id="theme" class="pane" aria-labelledby="theme-title" hidden>
+    <h2 id="theme-title">Theme</h2>
+    <button id="theme-close" type="button" aria-label="Close theme settings">[x]</button>
+    <form id="theme-form">
+      <fieldset>
+        <legend>Colors</legend>
+        <div class="options">
+          <label><input type="radio" name="theme" value="mocha"><span>Mocha</span></label>
+          <label><input type="radio" name="theme" value="gruvbox"><span>Gruvbox</span></label>
+          <label><input type="radio" name="theme" value="black"><span>Black</span></label>
+          <label><input type="radio" name="theme" value="white"><span>White</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="accent-group">
+        <legend>Accent</legend>
+        <div id="accents" class="options"></div>
+      </fieldset>
+      <label class="slider"><span>Text size</span><input type="range" name="size" min="12" max="20"></label>
+      <button id="theme-reset" class="plain" type="button">Reset theme</button>
+    </form>
+  </aside>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Delete this chat?</h2>
+      <p id="confirm-name"></p>
+      <div class="actions">
+        <button class="plain" value="keep">Keep chat</button>
+        <button class="solid" value="delete">Delete chat</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="art.js"></script>
+  <script src="store.js"></script>
+  <script src="engine.js"></script>
+  <script src="model.js"></script>
+  <script src="m09.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

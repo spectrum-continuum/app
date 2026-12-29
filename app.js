@@ -1,0 +1,329 @@
+const $ = id => document.getElementById(id);
+const narrow = matchMedia('(max-width: 700px)');
+
+const fresh = () => ({ id: crypto.randomUUID(), title: '', updated: Date.now(), messages: [] });
+
+let chats = [];
+let current;
+let running = null; // AbortController while a reply is being written
+
+function fail(what, error) {
+  $('error').textContent = `${what} ${error.message}`;
+  $('error').hidden = false;
+}
+
+// All history access goes through here: a failure is shown, and the chat keeps working.
+function history(action, ...args) {
+  try {
+    if (action) store[action](localStorage, ...args);
+    chats = store.load(localStorage);
+  } catch (error) {
+    fail('Chat history is not being saved.', error);
+  }
+}
+
+const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1' };
+const engine = id => ({ 'p0.1': window.model, 'm0.9': window.m09 })[id];
+const NOTICES = {
+  'p0.1': 'P0.1 is often wrong and only reads your latest message.',
+  'm0.9': 'M0.9 can be wrong and agree with false claims. It only reads your latest message.',
+  m1: 'Spectrum M1 isn’t available yet. Switch to another model to send.',
+};
+
+// On this Mac M0.9 needs its downloaded copy; a website gets it from Hugging Face.
+const onThisMac = ['127.0.0.1', 'localhost'].includes(location.hostname);
+let m09Missing = false;
+const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: python3 serve.py --get-m09';
+const M09_NO_GPU = 'M0.9 needs a browser with WebGPU. Switch to P0.1 to send.';
+const chosenModel = () => document.querySelector('[name="model"]:checked').value;
+
+// Send doubles as Stop. Spectrum M1 has no model yet, so it cannot send.
+function refresh() {
+  const id = chosenModel();
+  const missing = id === 'm0.9' && m09Missing;
+  const ready = Boolean(engine(id)) && !missing;
+  document.body.classList.toggle('busy', Boolean(running));
+  $('send').setAttribute('aria-label', running ? 'Stop' : 'Send');
+  $('send').disabled = !running && !ready;
+  $('model-name').textContent = MODELS[id];
+  $('model').setAttribute('aria-label', `Model: Spectrum ${MODELS[id]}`);
+  $('notice').textContent = missing ? (navigator.gpu ? M09_MISSING : M09_NO_GPU) : NOTICES[id];
+}
+
+function element(tag, props) {
+  return Object.assign(document.createElement(tag), props);
+}
+
+function dayOf(time) {
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  if (time >= midnight) return 'Today';
+  return time >= new Date(midnight).setDate(new Date(midnight).getDate() - 1) ? 'Yesterday' : 'Earlier';
+}
+
+function chatRow(chat) {
+  const row = element('li', { className: 'chat' });
+  const open = element('button', { type: 'button', className: 'open', textContent: chat.title, onclick: () => { show(chat); if (narrow.matches) toggleSide(false); } });
+  if (chat.id === current.id) {
+    row.classList.add('current');
+    open.setAttribute('aria-current', 'true');
+  }
+  const del = element('button', { type: 'button', className: 'delete', textContent: 'x', onclick: () => drop(chat) });
+  del.setAttribute('aria-label', `Delete chat: ${chat.title}`);
+  row.append(open, del);
+  return row;
+}
+
+function renderChats() {
+  $('chats').replaceChildren();
+  for (const [day, group] of Map.groupBy(chats, chat => dayOf(chat.updated))) {
+    const list = element('ul', {});
+    list.append(...group.map(chatRow));
+    $('chats').append(element('h2', { textContent: day }), list);
+  }
+}
+
+function mark() {
+  const logo = element('pre', { className: 'mark', textContent: art.mark });
+  logo.setAttribute('aria-hidden', 'true');
+  return logo;
+}
+
+function copyButton(text, role) {
+  const label = role === 'user' ? 'Copy your message' : 'Copy response';
+  const button = element('button', { type: 'button', className: 'copy', textContent: '[copy]' });
+  button.setAttribute('aria-label', label);
+  let timer;
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text.textContent);
+    } catch (error) {
+      return fail('The message was not copied.', error);
+    }
+    button.textContent = '[copied]';
+    button.setAttribute('aria-label', 'Copied');
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.textContent = '[copy]';
+      button.setAttribute('aria-label', label);
+    }, 1500);
+  };
+  return button;
+}
+
+// Returns the element holding the text, so a reply can grow in place.
+function addMessage({ role, content }) {
+  const item = element('li', { className: role });
+  const text = element('span', { className: 'text', textContent: content });
+  item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copyButton(text, role));
+  if (role === 'assistant') item.prepend(mark());
+  $('messages').append(item);
+  $('empty').hidden = true;
+  return text;
+}
+
+const toBottom = () => { $('log').scrollTop = $('log').scrollHeight; };
+
+function show(chat) {
+  running?.abort();
+  current = chat;
+  $('messages').replaceChildren();
+  $('empty').hidden = chat.messages.length > 0;
+  chat.messages.forEach(addMessage);
+  renderChats();
+  toBottom();
+  $('input').focus();
+}
+
+function drop(chat) {
+  $('confirm-name').textContent = chat.title;
+  $('confirm').returnValue = '';
+  $('confirm').onclose = () => { if ($('confirm').returnValue === 'delete') erase(chat); };
+  $('confirm').showModal();
+}
+
+function erase(chat) {
+  chat.deleted = true;
+  if (chat.id === current.id) current.deleted = true;
+  history('remove', chat.id);
+  if (chat.id === current.id) show(fresh());
+  else renderChats();
+}
+
+function keep(chat) {
+  if (chat.deleted) return;
+  chat.updated = Date.now();
+  history('save', chat);
+  renderChats();
+}
+
+async function send(text) {
+  const chat = current;
+  const stop = running = new AbortController();
+  $('error').hidden = true;
+  refresh();
+
+  chat.title ||= text.slice(0, 40);
+  chat.messages.push({ role: 'user', content: text });
+  addMessage(chat.messages.at(-1));
+  keep(chat);
+
+  const bubble = addMessage({ role: 'assistant', content: 'Thinking' });
+  bubble.parentElement.classList.add('writing', 'thinking'); // writing: no copying half a reply
+  $('announce').textContent = 'Thinking';
+  toBottom();
+  let reply = '';
+  try {
+    for await (const piece of engine(chosenModel()).generate(chat.messages, stop.signal, status => {
+      if (!reply) bubble.textContent = status; // download and loading progress
+    })) {
+      reply = (reply + piece).trimStart();
+      if (!reply) continue; // nothing to see yet, so keep showing Thinking
+      // Follow the reply only if the reader has not scrolled up.
+      const log = $('log');
+      const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      bubble.textContent = reply;
+      bubble.parentElement.classList.remove('thinking');
+      if (atBottom) toBottom();
+    }
+  } catch (error) {
+    fail('Spectrum couldn’t reply.', error);
+  }
+
+  bubble.parentElement.classList.remove('writing');
+  if (reply) {
+    chat.messages.push({ role: 'assistant', content: reply });
+    $('announce').textContent = reply;
+    keep(chat);
+  } else {
+    bubble.parentElement.remove();
+  }
+  if (running === stop) {
+    running = null;
+    refresh();
+  }
+}
+
+$('form').onsubmit = event => {
+  event.preventDefault();
+  if (running) return running.abort();
+  const text = $('input').value.trim();
+  if (!text || $('send').disabled) return;
+  $('input').value = '';
+  fitInput();
+  send(text);
+};
+
+$('input').onkeydown = event => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  if (!running) $('form').requestSubmit();
+};
+
+function fitInput() {
+  const input = $('input');
+  input.style.height = '';
+  if (input.scrollHeight > input.clientHeight) input.style.height = `${input.scrollHeight}px`;
+}
+$('input').oninput = fitInput;
+addEventListener('resize', fitInput);
+
+// Model menu
+function toggleModels(open) {
+  $('models').hidden = !open;
+  $('model').setAttribute('aria-expanded', open);
+  if (open) document.querySelector('[name="model"]:checked').focus();
+}
+$('model').onclick = () => toggleModels($('models').hidden);
+$('models').onchange = () => { running?.abort(); refresh(); };
+// Arrow keys also "click" a radio, with detail 0: only a real click closes the menu.
+$('models').onclick = event => { if (event.detail && event.target.closest('label')) { toggleModels(false); $('input').focus(); } };
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('#models, #model')) toggleModels(false);
+});
+
+// Side panels
+function toggleSide(open) {
+  document.body.classList.toggle('side-closed', !open);
+  $('side-toggle').setAttribute('aria-expanded', open);
+  $('scrim').hidden = !(open && narrow.matches);
+}
+$('side-toggle').onclick = () => toggleSide(document.body.classList.contains('side-closed'));
+$('scrim').onclick = () => toggleSide(false);
+narrow.onchange = () => toggleSide(!narrow.matches);
+
+function toggleTheme(open) {
+  $('theme').hidden = !open;
+  $('theme-open').setAttribute('aria-expanded', open);
+  if (open) {
+    if (narrow.matches) toggleSide(false);
+    $('theme-close').focus();
+  } else {
+    (narrow.matches ? $('side-toggle') : $('theme-open')).focus();
+  }
+}
+$('theme-open').onclick = () => toggleTheme($('theme').hidden);
+$('theme-close').onclick = () => toggleTheme(false);
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || $('confirm').open) return;
+  if (!$('models').hidden) { toggleModels(false); $('model').focus(); }
+  else if (!$('theme').hidden) toggleTheme(false);
+  else if (!$('scrim').hidden) toggleSide(false);
+});
+
+// Theme settings
+function accentOption(name) {
+  const label = element('label', {});
+  label.style.setProperty('--swatch', `var(--${name})`);
+  label.append(element('input', { type: 'radio', name: 'accent', value: name }), element('span', { textContent: name[0].toUpperCase() + name.slice(1) }));
+  return label;
+}
+function fillTheme() {
+  const accents = theme.THEMES[theme.settings.theme];
+  $('accent-group').hidden = !accents.length; // Black and White are grayscale
+  $('accents').replaceChildren(...accents.map(accentOption));
+  for (const input of $('theme-form').querySelectorAll('input')) {
+    const value = theme.settings[input.name];
+    if (input.type === 'radio') input.checked = input.value === value;
+    else input.value = value;
+  }
+}
+$('theme-form').oninput = ({ target }) => {
+  theme.set({ [target.name]: target.value });
+  if (target.name === 'theme') fillTheme(); // each theme has its own accents
+};
+$('theme-form').onsubmit = event => event.preventDefault();
+$('theme-reset').onclick = () => { theme.reset(); fillTheme(); };
+
+$('new').onclick = () => { show(fresh()); if (narrow.matches) toggleSide(false); };
+
+toggleSide(!narrow.matches);
+// The start screen's logo. Its light leans toward the pointer.
+$('art').textContent = art.logo();
+document.querySelector('.brand .mark').textContent = art.mark;
+$('log').onpointermove = event => {
+  if ($('empty').hidden) return;
+  const box = $('art').getBoundingClientRect();
+  const x = event.clientX - box.left - box.width / 2;
+  const y = event.clientY - box.top - box.height / 2;
+  // Zero straight across and straight up, so the light never jumps from side to side.
+  $('art').textContent = art.logo(50 * x * y / (x * x + y * y || 1));
+};
+$('log').onpointerleave = () => { $('art').textContent = art.logo(); };
+
+fillTheme();
+refresh();
+history();
+show(fresh());
+if (!onThisMac) {
+  $('m09-about').textContent = 'Early test, 820 MB download';
+  NOTICES['m0.9'] = 'M0.9 downloads about 820 MB the first time. It can be wrong and agree with false claims.';
+  refresh();
+}
+m09.available().then(found => {
+  if (found && navigator.gpu) return;
+  m09Missing = true;
+  $('m09-about').textContent = navigator.gpu ? 'Not downloaded yet' : 'Needs WebGPU';
+  refresh();
+});
+model.load().catch(() => {}); // get ready early; if this fails, sending tries again and shows why
