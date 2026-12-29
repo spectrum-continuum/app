@@ -88,16 +88,15 @@ function mark() {
   return logo;
 }
 
-function copyButton(text, role) {
-  const label = role === 'user' ? 'Copy your message' : 'Copy response';
+function copyButton(read, label) {
   const button = element('button', { type: 'button', className: 'copy', textContent: '[copy]' });
   button.setAttribute('aria-label', label);
   let timer;
   button.onclick = async () => {
     try {
-      await navigator.clipboard.writeText(text.textContent);
+      await navigator.clipboard.writeText(read());
     } catch (error) {
-      return fail('The message was not copied.', error);
+      return fail('The text was not copied.', error);
     }
     button.textContent = '[copied]';
     button.setAttribute('aria-label', 'Copied');
@@ -110,11 +109,24 @@ function copyButton(text, role) {
   return button;
 }
 
+// Shows a reply, with each piece of code in its own box.
+function write(text, content) {
+  text.raw = content; // what [copy] takes
+  text.replaceChildren(...code.blocks(content).flatMap((part, i) => {
+    if (!part) return [];
+    if (i % 2 === 0) return [part];
+    const box = element('div', { className: 'code' });
+    box.append(element('pre', { textContent: part, tabIndex: 0 }), copyButton(() => part, 'Copy code'));
+    return [box];
+  }));
+}
+
 // Returns the element holding the text, so a reply can grow in place.
 function addMessage({ role, content }) {
   const item = element('li', { className: role });
-  const text = element('span', { className: 'text', textContent: content });
-  item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copyButton(text, role));
+  const text = element('div', { className: 'text', textContent: content });
+  if (role === 'assistant') write(text, content);
+  item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copyButton(() => text.raw ?? text.textContent, role === 'user' ? 'Copy your message' : 'Copy response'));
   if (role === 'assistant') item.prepend(mark());
   $('messages').append(item);
   $('empty').hidden = true;
@@ -181,7 +193,7 @@ async function send(text) {
       // Follow the reply only if the reader has not scrolled up.
       const log = $('log');
       const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      bubble.textContent = reply;
+      write(bubble, reply);
       bubble.parentElement.classList.remove('thinking');
       if (atBottom) toBottom();
     }
@@ -230,6 +242,7 @@ addEventListener('resize', fitInput);
 // Model menu
 function toggleModels(open) {
   $('models').hidden = !open;
+  if (document.querySelector('#more :checked')) $('more').open = true; // never hide the chosen one
   $('model').setAttribute('aria-expanded', open);
   if (open) document.querySelector('[name="model"]:checked').focus();
 }

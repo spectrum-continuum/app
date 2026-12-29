@@ -45,9 +45,11 @@
           <fieldset id="models" hidden>
             <legend class="hidden">Model</legend>
             <label><input type="radio" name="model" value="m1" checked><span>Spectrum M1<small id="m1-about">Our newest model. 820 MB download</small></span></label>
-            <h3>More models</h3>
             <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">Our earlier model, for short questions</small></span></label>
-            <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Early prototype</small></span></label>
+            <details id="more">
+              <summary>More models</summary>
+              <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Early prototype</small></span></label>
+            </details>
           </fieldset>
         </div>
         <button id="send" aria-label="Send">
@@ -95,6 +97,7 @@
 
   <script src="art.js"></script>
   <script src="store.js"></script>
+  <script src="code.js"></script>
   <script src="engine.js"></script>
   <script src="model.js"></script>
   <script src="m09.js"></script>
