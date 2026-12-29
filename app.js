@@ -109,12 +109,29 @@ function copyButton(read, label) {
   return button;
 }
 
-// Shows a reply, with each piece of code in its own box.
+function table([head, ...rows]) {
+  const row = (tag, cells) => {
+    const tr = element('tr', {});
+    tr.append(...cells.map(cell => element(tag, { textContent: cell })));
+    return tr;
+  };
+  const top = element('thead', {});
+  top.append(row('th', head));
+  const body = element('tbody', {});
+  body.append(...rows.map(cells => row('td', cells)));
+  const grid = element('table', {});
+  grid.append(top, body);
+  const box = element('div', { className: 'table', tabIndex: 0 }); // a wide table scrolls by itself
+  box.append(grid);
+  return box;
+}
+
+// Shows a reply, with code in its own box and tables as tables.
 function write(text, content) {
   text.raw = content; // what [copy] takes
   text.replaceChildren(...code.blocks(content).flatMap((part, i) => {
     if (!part) return [];
-    if (i % 2 === 0) return [part];
+    if (i % 2 === 0) return code.tables(part).map(piece => (typeof piece === 'string' ? piece : table(piece)));
     const box = element('div', { className: 'code' });
     box.append(element('pre', { textContent: part, tabIndex: 0 }), copyButton(() => part, 'Copy code'));
     return [box];

@@ -16,7 +16,8 @@ const MODELS = {
 };
 const MAX_QUESTION = 2000; // letters; keeps a very long paste from stalling the model
 const WINDOW = 512; // tokens M1 was trained to see, question and reply together
-const M1_REPLY = 200;
+const M1_REPLY = 400;
+const M1_QUESTION = 312; // a long question may take more than the history does; its reply is then shorter
 const stoppers = new Map();
 const status = text => postMessage({ status: text });
 
@@ -61,8 +62,9 @@ async function answer(id, which, messages, stop) {
   status('Thinking');
   // Each model gets the format it was trained on. M0.9 only reads the newest message.
   const m1 = which === 'm1';
+  const size = text => tokenizer.encode(text).length;
   const prompt = m1
-    ? chatPrompt(messages, text => tokenizer.encode(text).length <= WINDOW - M1_REPLY)
+    ? chatPrompt(messages, text => size(text) <= WINDOW - M1_REPLY, text => size(text) <= M1_QUESTION)
     : `User: ${messages.at(-1).content.slice(-MAX_QUESTION)}\nSpectrum:`;
   const streamer = new TextStreamer(tokenizer, {
     skip_prompt: true,
@@ -71,7 +73,7 @@ async function answer(id, which, messages, stop) {
   });
   await model.generate({
     ...tokenizer(prompt),
-    max_new_tokens: m1 ? M1_REPLY : 40,
+    max_new_tokens: m1 ? Math.min(M1_REPLY, WINDOW - size(prompt)) : 40,
     ...(m1 && { eos_token_id: tokenizer.encode('<|endoftext|>')[0] }),
     do_sample: false,
     streamer,
