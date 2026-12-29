@@ -27,6 +27,7 @@
 
   const root = document.documentElement;
   let settings;
+  let picked = {}; // the accent last chosen in each theme
 
   function apply() {
     root.dataset.theme = settings.theme;
@@ -35,7 +36,9 @@
   }
 
   try {
-    settings = clean(JSON.parse(localStorage.getItem(KEY)));
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    settings = clean(saved);
+    picked = { ...saved?.accents, [settings.theme]: settings.accent };
   } catch {
     settings = clean();
   }
@@ -45,10 +48,12 @@
     THEMES,
     get settings() { return settings; },
     set(changes) {
+      if (changes.theme) changes = { accent: picked[changes.theme] ?? settings.accent, ...changes };
       settings = clean({ ...settings, ...changes });
+      picked[settings.theme] = settings.accent;
       apply();
-      try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* still applies until the page closes */ }
+      try { localStorage.setItem(KEY, JSON.stringify({ ...settings, accents: picked })); } catch { /* still applies until the page closes */ }
     },
-    reset() { this.set(DEFAULTS); },
+    reset() { picked = {}; this.set(DEFAULTS); },
   };
 })();
