@@ -32,6 +32,7 @@ const NOTICES = {
 // On this Mac M0.9 needs its downloaded copy; a website gets it from Hugging Face.
 const onThisMac = ['127.0.0.1', 'localhost'].includes(location.hostname);
 let m09Missing = false;
+let noGpu = false;
 const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: python3 serve.py --get-m09';
 const M09_NO_GPU = 'M0.9 needs a browser with WebGPU. Switch to P0.1 to send.';
 const chosenModel = () => document.querySelector('[name="model"]:checked').value;
@@ -45,7 +46,7 @@ function refresh() {
   $('send').disabled = !running && missing;
   $('model-name').textContent = MODELS[id];
   $('model').setAttribute('aria-label', `Model: Spectrum ${MODELS[id]}`);
-  $('notice').textContent = missing ? (navigator.gpu ? M09_MISSING : M09_NO_GPU) : NOTICES[id];
+  $('notice').textContent = missing ? (noGpu ? M09_NO_GPU : M09_MISSING) : NOTICES[id];
 }
 
 function element(tag, props) {
@@ -318,11 +319,13 @@ if (!onThisMac) {
   NOTICES['m0.9'] = 'M0.9 downloads about 820 MB the first time. It can be wrong and agree with false claims.';
   refresh();
 }
-m09.available().then(found => {
-  if (found && navigator.gpu) return;
+// A browser can offer WebGPU and still find no graphics chip to use, so ask before anyone downloads M0.9.
+Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => null)]).then(([found, chip]) => {
+  noGpu = !chip;
+  if (found && chip) return;
   m09Missing = true;
   if (chosenModel() === 'm0.9') document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
-  $('m09-about').textContent = navigator.gpu ? 'Not downloaded yet' : 'Needs WebGPU';
+  $('m09-about').textContent = noGpu ? 'Needs WebGPU' : 'Not downloaded yet';
   refresh();
 });
 model.load().catch(() => {}); // get ready early; if this fails, sending tries again and shows why
