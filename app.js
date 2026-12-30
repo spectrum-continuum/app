@@ -24,9 +24,17 @@ function history(action, ...args) {
 }
 
 const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
-// Set by the desktop app (web/app/), where M1 runs outside the page and models are installed on the computer.
+// Set by the desktop app (web/app/), where models are installed on the computer and all but P0.1 run outside the page.
 const desktop = window.desktop;
-const engine = id => ({ 'p0.1': window.model, 'm0.9': window.m09, m1: desktop || window.m1, 'm1.1': window.m11 })[id];
+// 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
+// git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
+const VERSION = '1.6.7b';
+const BUILD = 63;
+const inApp = id => ({ // M0.9 only reads the newest message
+  generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
+});
+const engine = id => desktop && id !== 'p0.1' ? inApp(id)
+  : ({ 'p0.1': window.model, 'm0.9': window.m09, m1: window.m1, 'm1.1': window.m11 })[id];
 const NOTICES = {
   'm1.1': 'M1.1 downloads about 820 MB the first time. It can be wrong, and it remembers only recent messages.',
   m1: 'M1 downloads about 820 MB the first time. It can be wrong, and it remembers only recent messages.',
@@ -193,13 +201,19 @@ function write(text, content) {
   }));
 }
 
+const tokenCount = n => `${n} ${n === 1 ? 'token' : 'tokens'}`;
+const thoughtLine = ({ seconds, tokens }) => `Thought for ${seconds}s | ${tokenCount(tokens)}`;
+
 // Returns the element holding the text, so a reply can grow in place.
-function addMessage({ role, content }) {
+function addMessage({ role, content, thought }) {
   const item = element('li', { className: role });
   const text = element('div', { className: 'text', textContent: content });
   if (role === 'assistant') write(text, content);
   item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copyButton(() => text.raw ?? text.textContent, role === 'user' ? 'Copy your message' : 'Copy response'));
-  if (role === 'assistant') item.prepend(mark());
+  if (role === 'assistant') {
+    item.prepend(mark());
+    text.before(element('p', { className: 'meta', textContent: thought ? thoughtLine(thought) : '', hidden: !thought }));
+  }
   $('messages').append(item);
   $('empty').hidden = true;
   return text;
@@ -209,6 +223,7 @@ const toBottom = () => { $('log').scrollTop = $('log').scrollHeight; };
 
 function show(chat) {
   running?.abort();
+  closeFind();
   current = chat;
   $('messages').replaceChildren();
   $('empty').hidden = chat.messages.length > 0;
@@ -256,15 +271,27 @@ async function send(text) {
   addMessage(chat.messages.at(-1));
   keep(chat);
 
-  const bubble = addMessage({ role: 'assistant', content: 'Thinking' });
+  const bubble = addMessage({ role: 'assistant', content: '' });
+  const meta = bubble.parentElement.querySelector('.meta');
+  // The web engines report each token. Elsewhere (P0.1, the desktop app) each piece is one.
+  let tokens = 0;
+  let counted = false;
+  let started = performance.now();
+  const count = () => { meta.textContent = `Thinking for ${Math.floor((performance.now() - started) / 1000)}s | ${tokenCount(tokens)}`; };
+  const onToken = () => { counted = true; tokens++; count(); };
+  meta.hidden = false;
+  count();
+  const clock = setInterval(count, 250); // the seconds go up even when no token arrives
   bubble.parentElement.classList.add('writing', 'thinking'); // writing: no copying half a reply
   $('announce').textContent = 'Thinking';
   toBottom();
   let reply = '';
   try {
     for await (const piece of engine(chosenModel()).generate(chat.messages, stop.signal, status => {
-      if (!reply) bubble.textContent = status; // download and loading progress
-    })) {
+      if (status === 'Thinking') started = performance.now(); // loading does not count as thinking
+      if (!reply) bubble.textContent = status === 'Thinking' ? '' : status; // download and loading progress
+    }, onToken)) {
+      if (!counted) { tokens++; count(); }
       reply = (reply + piece).trimStart();
       if (!reply) continue; // nothing to see yet, so keep showing Thinking
       // Follow the reply only if the reader has not scrolled up.
@@ -278,9 +305,12 @@ async function send(text) {
     fail('Spectrum couldn’t reply.', error);
   }
 
+  clearInterval(clock);
   bubble.parentElement.classList.remove('writing');
   if (reply) {
-    chat.messages.push({ role: 'assistant', content: reply });
+    const thought = { seconds: Math.max(1, Math.round((performance.now() - started) / 1000)), tokens };
+    meta.textContent = thoughtLine(thought);
+    chat.messages.push({ role: 'assistant', content: reply, thought });
     $('announce').textContent = reply;
     keep(chat);
   } else {
@@ -425,9 +455,14 @@ bigModel.watch(showStored);
 
 // The desktop app keeps its models as files on the computer, and ships with none.
 const downloads = new Map(); // id → {stop, fraction} while it is downloading
+const ABOUT_INSTALLED = {
+  'm1.1': 'Our best. Better at code and sums', m1: 'Simple chat, remembers recent messages',
+  'm0.9': 'One short question at a time', 'p0.1': 'Tiny experiment, often wrong',
+};
 const megabytes = bytes => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
 function drawDesktop() {
+  $('no-models').hidden = !onDisk.length || onDisk.some(model => model.installed); // an empty list means it could not be checked
   for (const { id, installed: here, size } of onDisk) {
     const row = $('stored').querySelector(`[data-model="${id}"]`);
     const radio = document.querySelector(`[name="model"][value="${id}"]`);
@@ -441,7 +476,7 @@ function drawDesktop() {
     button.setAttribute('aria-label', `${button.textContent} Spectrum ${MODELS[id]}`);
     radio.disabled = !here;
     radio.closest('label').querySelector('small').textContent = here
-      ? (id === 'm1' ? 'Our newest model' : 'Early prototype') : 'Not downloaded';
+      ? ABOUT_INSTALLED[id] : 'Not downloaded';
   }
   // Never leave a model chosen that is not there, if another one is.
   const ready = onDisk.find(model => model.installed);
@@ -501,6 +536,87 @@ document.addEventListener('keydown', event => {
   else if (!$('scrim').hidden) toggleSide(false);
 });
 
+// The desktop app has no browser around it, so it needs its own Cmd+F and Cmd+, (websites keep the browser's).
+let hits = [];
+let at = 0;
+
+function findAll(needle) {
+  const found = [];
+  for (const text of needle ? $('messages').querySelectorAll('.text') : []) {
+    const nodes = [];
+    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT,
+      node => (node.parentElement.closest('button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const all = nodes.map(node => node.data).join('').toLowerCase(); // so a match can cross bold or code
+    const place = index => {
+      for (const node of nodes) {
+        if (index <= node.length) return [node, index];
+        index -= node.length;
+      }
+    };
+    for (let i = all.indexOf(needle); i >= 0; i = all.indexOf(needle, i + needle.length)) {
+      const range = new Range();
+      range.setStart(...place(i));
+      range.setEnd(...place(i + needle.length));
+      found.push(range);
+    }
+  }
+  return found;
+}
+
+// Scrolls the chat (and a long code line) to the match. scrollIntoView would move the whole layout too.
+function reveal(range) {
+  const code = range.startContainer.parentElement.closest('pre');
+  if (code) code.scrollLeft += range.getBoundingClientRect().left - code.getBoundingClientRect().left - code.clientWidth / 2;
+  const log = $('log');
+  log.scrollTop += range.getBoundingClientRect().top - log.getBoundingClientRect().top - log.clientHeight / 2;
+}
+
+// Looks again each time, because a reply may still be growing.
+function find(step) {
+  const needle = $('find-text').value.toLowerCase();
+  hits = findAll(needle);
+  at = hits.length ? (at + step + hits.length) % hits.length : 0;
+  CSS.highlights.set('find', new Highlight(...hits));
+  CSS.highlights.set('find-now', new Highlight(...hits.slice(at, at + 1)));
+  if (hits[at]) reveal(hits[at]);
+  $('find-count').textContent = needle ? `${hits.length ? at + 1 : 0} of ${hits.length}` : '';
+}
+
+function closeFind() {
+  if ($('find').hidden) return;
+  $('find').hidden = true;
+  CSS.highlights.delete('find');
+  CSS.highlights.delete('find-now');
+  $('input').focus();
+}
+
+if (desktop) document.addEventListener('keydown', event => {
+  if (!event.metaKey || event.altKey || event.shiftKey || $('confirm').open) return;
+  if (event.key === ',') {
+    event.preventDefault();
+    if (!$('settings').open) $('settings-open').onclick();
+  } else if (event.key.toLowerCase() === 'f' && !$('settings').open) {
+    event.preventDefault();
+    $('find').hidden = false;
+    $('find-text').select();
+    at = 0;
+    find(0);
+  }
+});
+$('find-text').oninput = () => { at = 0; find(0); };
+$('find-text').onkeydown = event => {
+  if (event.key === 'Enter') find(event.shiftKey ? -1 : 1);
+  else if (event.key === 'Escape') closeFind();
+  else return;
+  event.preventDefault();
+};
+$('find-close').onclick = closeFind;
+
+// The desktop app has its own version and build, which it hands over as desktop.version.
+const shown = desktop ? desktop.version : `${VERSION} (${BUILD})`;
+$('version').textContent = shown ? `Version ${shown}` : '';
+
 // Theme settings
 function accentOption(name) {
   const label = element('label', {});
@@ -531,6 +647,15 @@ toggleSide(!narrow.matches);
 // The start screen's logo. Its light leans toward the pointer.
 $('art').textContent = art.logo();
 document.querySelector('.brand .mark').textContent = art.mark;
+
+// The box that offers the Mac app. No link until the app is released, so until then only this Mac shows it.
+const DOWNLOAD = '';
+if (!desktop && (DOWNLOAD || ['127.0.0.1', 'localhost'].includes(location.hostname))) {
+  document.querySelector('#get .mark').textContent = art.mark;
+  if (DOWNLOAD) $('get-link').href = DOWNLOAD;
+  else $('get-link').title = 'No download yet: the app is not released';
+  $('get').hidden = false;
+}
 $('log').onpointermove = event => {
   if ($('empty').hidden) return;
   const box = $('art').getBoundingClientRect();
@@ -546,19 +671,14 @@ refresh();
 history();
 show(fresh());
 if (!onThisMac) {
-  $('m09-about').textContent = 'An older model, for short questions. 820 MB download';
   NOTICES['m0.9'] = 'M0.9 downloads about 820 MB the first time. It can be wrong and agree with false claims.';
   refresh();
 }
 if (desktop) {
-  // No WebGPU needed, and no M0.9.
+  // No WebGPU needed, and no downloads through a browser.
   $('gpu').parentElement.hidden = true;
-  for (const id of ['m1.1', 'm0.9']) { // the app has neither yet
-    document.querySelector(`[name="model"][value="${id}"]`).closest('label').hidden = true;
-    $('stored').querySelector(`[data-model="${id}"]`).hidden = true;
-  }
-  document.querySelector('[name="model"][value="m1"]').checked = true;
-  NOTICES.m1 = 'M1 can be wrong, and it remembers only recent messages.';
+  NOTICES['m1.1'] = NOTICES.m1 = 'It can be wrong, and it remembers only recent messages.';
+  NOTICES['m0.9'] = 'M0.9 can be wrong and agree with false claims. It only reads your latest message.';
   updateDesktop();
 }
 // A browser can offer WebGPU and still find no graphics chip to use, so ask before anyone downloads M0.9.

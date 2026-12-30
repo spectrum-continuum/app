@@ -53,7 +53,7 @@
     return entry.done;
   }
 
-  async function* generate(model, messages, signal, onStatus = () => {}) {
+  async function* generate(model, messages, signal, onStatus = () => {}, onToken = () => {}) {
     const fetching = downloads.get(model);
     if (fetching) { // don't download the same files twice
       fetching.heard.add(onStatus);
@@ -79,7 +79,7 @@
     try {
       while (!signal.aborted) {
         if (!queue.length) await new Promise(done => { wake = done; });
-        const { piece, done, error, status } = queue.shift();
+        const { piece, token, done, error, status } = queue.shift();
         if (status) {
           getting = status.startsWith('Getting') ? { model, status } : null;
           changed();
@@ -88,7 +88,8 @@
         }
         if (error) throw new Error(error);
         if (done) return;
-        yield piece;
+        if (token) onToken();
+        else yield piece;
       }
     } finally {
       used.removeEventListener('message', listen);

@@ -6,8 +6,8 @@
 <title>Spectrum</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css">
-<link rel="stylesheet" href="style.css?v=0260b246">
-<script src="theme.js?v=0260b246"></script>
+<link rel="stylesheet" href="style.css?v=1bee0ce4">
+<script src="theme.js?v=1bee0ce4"></script>
 </head>
 <body>
   <div id="rainbow" aria-hidden="true"></div>
@@ -23,10 +23,21 @@
   <main class="pane">
     <button id="side-toggle" type="button" aria-controls="side">[chats]</button>
 
+    <aside id="get" aria-label="Spectrum for Mac" hidden>
+      <span class="beams" aria-hidden="true"><pre class="mark"></pre></span>
+      <p>Use Spectrum on your Mac</p>
+      <a id="get-link">Download for Mac</a>
+    </aside>
+    <div id="find" hidden>
+      <input id="find-text" type="search" placeholder="Find in this chat" aria-label="Find in this chat" autocomplete="off">
+      <span id="find-count" role="status"></span>
+      <button id="find-close" type="button" class="plain" aria-label="Close find">x</button>
+    </div>
     <div id="log">
       <section id="empty">
         <pre id="art" aria-hidden="true"></pre>
         <h1>Say something to Spectrum</h1>
+        <p id="no-models" hidden>No models downloaded yet. Open Settings and choose one to download.</p>
       </section>
       <ol id="messages"></ol>
     </div>
@@ -44,12 +55,12 @@
           </button>
           <fieldset id="models" hidden>
             <legend class="hidden">Model</legend>
-            <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Our newest model. 820 MB download</small></span></label>
-            <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small id="m1-about">The model before M1.1. 820 MB download</small></span></label>
-            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">An older model, for short questions</small></span></label>
+            <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Our best. Better at code and sums</small></span></label>
+            <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small id="m1-about">Simple chat, remembers recent messages</small></span></label>
+            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">One short question at a time</small></span></label>
             <details id="more">
               <summary>More models</summary>
-              <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Early prototype</small></span></label>
+              <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Tiny experiment, often wrong</small></span></label>
             </details>
           </fieldset>
         </div>
@@ -108,6 +119,7 @@
       <label class="slider"><span>Text size</span><input type="range" name="size" min="12" max="20"></label>
       <button id="theme-reset" class="plain" type="button">Reset theme</button>
     </form>
+    <p id="version"></p>
     </div>
   </dialog>
 
@@ -139,13 +151,13 @@
     </form>
   </dialog>
 
-  <script src="art.js?v=0260b246"></script>
-  <script src="catalog.js?v=0260b246"></script>
-  <script src="store.js?v=0260b246"></script>
-  <script src="code.js?v=0260b246"></script>
-  <script src="engine.js?v=0260b246"></script>
-  <script src="model.js?v=0260b246"></script>
-  <script src="m09.js?v=0260b246"></script>
-  <script src="app.js?v=0260b246"></script>
+  <script src="art.js?v=1bee0ce4"></script>
+  <script src="catalog.js?v=1bee0ce4"></script>
+  <script src="store.js?v=1bee0ce4"></script>
+  <script src="code.js?v=1bee0ce4"></script>
+  <script src="engine.js?v=1bee0ce4"></script>
+  <script src="model.js?v=1bee0ce4"></script>
+  <script src="m09.js?v=1bee0ce4"></script>
+  <script src="app.js?v=1bee0ce4"></script>
 </body>
 </html>

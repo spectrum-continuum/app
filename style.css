@@ -82,10 +82,24 @@ main.pane:focus-within { border-color: var(--accent); }
 }
 
 /* Conversation */
-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #log { container-type: inline-size; flex: 1; min-height: 0; overflow: hidden auto; padding: 1.75rem 1.25rem 1rem; }
 #messages { max-width: var(--column); margin-inline: auto; display: grid; gap: 1.25rem; font-size: var(--size); line-height: 1.6; }
 #messages li { display: grid; grid-template-columns: 3.2ch minmax(0, 1fr) auto; align-items: start; column-gap: 1ch; }
+#get { display: flex; align-items: center; gap: 1.5ch; margin: 1rem 1.25rem 0; padding: .5rem 1ch; border: 1px solid var(--overlay); }
+#get p { flex: 1; margin: 0; }
+#get a { flex: none; padding: .35rem 1ch; background: var(--accent); color: var(--crust); text-decoration: none; }
+.beams { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; position: relative; }
+.beams::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--mauve) 0% 3.5%, #0000 0 12.5%, var(--blue) 12.5% 16%, #0000 0 25%, var(--sky) 25% 28.5%, #0000 0 37.5%, var(--green) 37.5% 41%, #0000 0 50%, var(--yellow) 50% 53.5%, #0000 0 62.5%, var(--peach) 62.5% 66%, #0000 0 75%, var(--red) 75% 78.5%, #0000 0 87.5%, var(--mauve) 87.5% 91%, #0000 0 100%);
+  mask: radial-gradient(circle closest-side, #0000 0 58%, #000 62%); }
+.beams .mark { position: relative; align-self: center; justify-self: center; margin: 0; color: var(--text); }
+#find { position: absolute; z-index: 4; top: .75rem; right: .75rem; display: flex; align-items: center; gap: 1ch; padding: .4rem 1ch; background: var(--base); border: 1px solid var(--accent); } /* floats, so nothing moves */
+#find input { width: min(22ch, 50vw); padding: .3rem 1ch; border: 1px solid var(--overlay); background: var(--mantle); color: var(--text); font: inherit; }
+#find-count { min-width: 8ch; font-size: .8rem; color: var(--subtext); }
+::highlight(find) { background: var(--surface0); color: var(--yellow); }
+::highlight(find-now) { background: var(--accent); color: var(--crust); }
+#messages .meta { grid-column: 2; margin: 0; padding: 0; font-size: .8rem; color: var(--subtext); }
 #messages .text { grid-column: 2; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #messages .user { padding: .6rem 0; background: var(--surface0); box-shadow: inset 3px 0 var(--accent); }
 .user::before { content: ">"; grid-column: 1; justify-self: end; padding-right: .5ch; color: var(--accent); }
@@ -110,6 +124,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: radial-gradient(circle, var(--text) 0 8.5em, var(--mauve) 9.5em, var(--blue) 11.8em, var(--sky) 14em, var(--green) 16.3em, var(--yellow) 18.6em, var(--peach) 20.8em, var(--red) 23em); }
 #empty h1 { text-align: center; font-size: 1.1rem; }
+#no-models { margin: -1.5rem 0 0; text-align: center; color: var(--subtext); }
 
 /* Message bar. Both halves stretch, so the box and Send are always the same height. */
 .dock { padding: 0 1.25rem .75rem; }
@@ -149,6 +164,7 @@ input[type="radio"]:checked::before { content: "(*)"; }
 #settings-error { margin: 1.25rem 1rem 0; padding: .5rem 1ch; border: 1px solid var(--red); color: var(--red); }
 #settings-body h3 { margin: 0; font: inherit; color: var(--accent); }
 #gpu { margin: 0; padding: 0; }
+#version { margin: 0; padding: 1rem 0; text-align: center; font-size: .8rem; color: var(--subtext); }
 #gpu.yes { color: var(--green); }
 #gpu.no { color: var(--red); }
 #settings section { display: grid; gap: .5rem; padding: 1.25rem 1rem 0; }
@@ -183,6 +199,7 @@ dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: a
   body { padding: 1.4rem .4rem .4rem; }
   #side { position: fixed; z-index: 10; inset: 1.4rem auto .4rem .4rem; }
   #log { padding-inline: .75rem; }
+  #get { display: none; } /* a phone can't run the Mac app */
   .dock { padding-inline: .5rem; }
 }
 
@@ -190,9 +207,11 @@ dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: a
 @media (prefers-reduced-motion: no-preference) {
   .busy #rainbow::after { animation: travel 1.4s steps(8) infinite; }
   .writing .text::after { animation: blink 1s steps(1) infinite; }
+  .beams::before { animation: spin 6s linear infinite; }
   .writing .mark { animation: hues 1.4s steps(1) infinite; }
 }
 @keyframes travel { to { translate: 700%; } }
 @keyframes blink { 50% { opacity: 0; color: transparent; } }
+@keyframes spin { to { rotate: 1turn; } }
 @keyframes hues { 0% { color: var(--mauve); } 14% { color: var(--blue); } 28% { color: var(--sky); } 42% { color: var(--green); } 57% { color: var(--yellow); } 71% { color: var(--peach); } 85% { color: var(--red); } }
 #models label:has(:disabled) { color: var(--subtext); cursor: default; background: none; }

@@ -63,6 +63,7 @@ async function answer(id, which, messages, stop) {
     skip_prompt: true,
     skip_special_tokens: true,
     callback_function: piece => postMessage({ id, piece }),
+    token_callback_function: () => postMessage({ id, token: true }), // text arrives by the word, so count tokens apart
   });
   await model.generate({
     ...tokenizer(prompt),
