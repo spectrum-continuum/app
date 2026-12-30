@@ -16,7 +16,7 @@
     <div class="brand"><pre class="mark" aria-hidden="true"></pre>Spectrum</div>
     <button id="new" class="row" type="button"><i aria-hidden="true">+</i>New chat</button>
     <nav id="chats" aria-label="Past chats"></nav>
-    <button id="settings-open" class="row" type="button" aria-expanded="false" aria-controls="settings"><i aria-hidden="true">*</i>Settings</button>
+    <button id="settings-open" class="row" type="button" aria-haspopup="dialog"><i aria-hidden="true">*</i>Settings</button>
   </aside>
   <div id="scrim" hidden></div>
 
@@ -62,10 +62,11 @@
     <p id="announce" class="hidden" aria-live="polite"></p>
   </main>
 
-  <aside id="settings" class="pane" aria-labelledby="settings-title" hidden>
+  <dialog id="settings" class="pane" aria-labelledby="settings-title">
     <h2 id="settings-title">Settings</h2>
     <button id="settings-close" type="button" aria-label="Close settings">[x]</button>
     <div id="settings-body">
+    <p id="settings-error" role="alert" hidden></p>
     <section aria-labelledby="stored-title">
       <h3 id="stored-title">Models</h3>
       <ul id="stored">
@@ -102,7 +103,7 @@
       <button id="theme-reset" class="plain" type="button">Reset theme</button>
     </form>
     </div>
-  </aside>
+  </dialog>
 
   <dialog id="confirm" aria-labelledby="confirm-title">
     <form method="dialog">

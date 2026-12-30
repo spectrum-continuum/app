@@ -143,8 +143,10 @@ input[type="radio"]::before { content: "( )"; }
 input[type="radio"]:checked::before { content: "(*)"; }
 
 /* Settings */
-#settings { flex: none; width: 19rem; }
+#settings { position: fixed; width: min(30rem, calc(100vw - 1.5rem)); height: min(44rem, calc(100dvh - 4rem)); padding: 0; border-color: var(--overlay); overflow: visible; }
+#settings::backdrop { background: #0007; } /* light enough to watch a theme change */
 #settings-body { height: 100%; overflow-y: auto; }
+#settings-error { margin: 1.25rem 1rem 0; padding: .5rem 1ch; border: 1px solid var(--red); color: var(--red); }
 #settings-body h3 { margin: 0; font: inherit; color: var(--accent); }
 #settings section { display: grid; gap: .5rem; padding: 1.25rem 1rem 0; }
 #stored li { display: flex; align-items: center; justify-content: space-between; gap: 1ch; min-height: 3.2rem; border-bottom: 1px solid var(--surface0); }
@@ -171,16 +173,9 @@ dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: a
 .actions { display: flex; justify-content: end; gap: .5rem; }
 
 #scrim { position: fixed; z-index: 9; inset: 0; }
-@media (max-width: 1000px) {
-  /* No room for both panels: Theme takes the place of the chat list, so the chat stays visible. */
-  body:has(#settings:not([hidden])) #side { display: none; }
-}
 @media (max-width: 700px) {
   body { padding: 1.4rem .4rem .4rem; }
   #side { position: fixed; z-index: 10; inset: 1.4rem auto .4rem .4rem; }
-  /* Over the lower part, so the chat stays visible while you change it. */
-  #settings { position: fixed; z-index: 10; inset: auto .4rem .4rem; width: auto; }
-  #settings-body { max-height: 60dvh; }
   #log { padding-inline: .75rem; }
   .dock { padding-inline: .5rem; }
 }

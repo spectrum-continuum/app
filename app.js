@@ -8,8 +8,9 @@ let current;
 let running = null; // AbortController while a reply is being written
 
 function fail(what, error) {
-  $('error').textContent = `${what} ${error.message}`;
-  $('error').hidden = false;
+  const line = $($('settings').open ? 'settings-error' : 'error');
+  line.textContent = `${what} ${error.message}`;
+  line.hidden = false;
 }
 
 // All history access goes through here: a failure is shown, and the chat keeps working.
@@ -338,19 +339,16 @@ $('side-toggle').onclick = () => toggleSide(document.body.classList.contains('si
 $('scrim').onclick = () => toggleSide(false);
 narrow.onchange = () => toggleSide(!narrow.matches);
 
-function toggleSettings(open) {
-  $('settings').hidden = !open;
-  $('settings-open').setAttribute('aria-expanded', open);
-  if (open) {
-    if (narrow.matches) toggleSide(false);
-    showStored();
-    $('settings-close').focus();
-  } else {
-    (narrow.matches ? $('side-toggle') : $('settings-open')).focus();
-  }
-}
-$('settings-open').onclick = () => toggleSettings($('settings').hidden);
-$('settings-close').onclick = () => toggleSettings(false);
+// Settings is a window over the page. The browser handles Escape and keeps the keyboard inside it.
+$('settings-open').onclick = () => {
+  if (narrow.matches) toggleSide(false);
+  $('settings-error').hidden = true;
+  $('settings').showModal();
+  showStored();
+};
+$('settings-close').onclick = () => $('settings').close();
+$('settings').onclick = ({ target }) => { if (target === $('settings')) $('settings').close(); }; // beside the window
+$('settings').onclose = () => (narrow.matches ? $('side-toggle') : $('settings-open')).focus();
 
 // Settings: the models this browser has downloaded
 async function cached() {
@@ -359,7 +357,7 @@ async function cached() {
 }
 
 async function showStored() {
-  if ($('settings').hidden) return;
+  if (!$('settings').open) return;
   let urls = [];
   try {
     ({ urls } = await cached());
@@ -404,7 +402,7 @@ $('stored').onclick = ({ target }) => {
   else if (target.textContent === 'Delete') {
     ask(`Delete Spectrum ${name}?`, `Using it again means downloading ${size} again.`, 'Keep model', 'Delete model', () => deleteModel(id));
   } else {
-    $('error').hidden = true;
+    $('settings-error').hidden = true;
     bigModel.download(id).catch(error => {
       if (!error.message.includes('cancelled')) fail(`Spectrum ${name} was not downloaded.`, error);
     });
@@ -413,9 +411,8 @@ $('stored').onclick = ({ target }) => {
 bigModel.watch(showStored);
 
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || $('confirm').open) return;
+  if (event.key !== 'Escape' || $('confirm').open || $('settings').open) return;
   if (!$('models').hidden) { toggleModels(false); $('model').focus(); }
-  else if (!$('settings').hidden) toggleSettings(false);
   else if (!$('scrim').hidden) toggleSide(false);
 });
 
