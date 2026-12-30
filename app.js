@@ -28,8 +28,8 @@ const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
 const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
-const VERSION = '1.6.7b';
-const BUILD = 63;
+const VERSION = '1.6.8b';
+const BUILD = 64;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
 });
@@ -52,6 +52,15 @@ const GET_ONE = 'Download a model in Settings to start chatting.';
 const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: python3 serve.py --get-m09';
 const NO_GPU = 'M1.1, M1 and M0.9 need a browser with WebGPU. Switch to P0.1 to send.';
 const chosenModel = () => document.querySelector('[name="model"]:checked').value;
+let preferred = 'm1.1'; // the model a new chat starts with: the last one picked by hand
+
+// A saved chat opens with the model it last used, if that one works here.
+function pickModel(id) {
+  const works = desktop ? installed(id) : !(noGpu && id !== 'p0.1') && !(m09Missing && id === 'm0.9');
+  const radio = document.querySelector(`[name="model"][value="${id}"]`);
+  if (works && radio) radio.checked = true; // a download already under way carries on until something is sent
+  refresh();
+}
 
 // Send doubles as Stop.
 function refresh() {
@@ -225,6 +234,7 @@ function show(chat) {
   running?.abort();
   closeFind();
   current = chat;
+  pickModel(chat.model ?? preferred); // chats from before this was saved have no model
   $('messages').replaceChildren();
   $('empty').hidden = chat.messages.length > 0;
   chat.messages.forEach(addMessage);
@@ -268,6 +278,7 @@ async function send(text) {
 
   chat.title ||= text.slice(0, 40);
   chat.messages.push({ role: 'user', content: text });
+  chat.model = chosenModel();
   addMessage(chat.messages.at(-1));
   keep(chat);
 
@@ -356,6 +367,7 @@ function toggleModels(open) {
 $('model').onclick = () => toggleModels($('models').hidden);
 $('models').onchange = () => {
   running?.abort();
+  preferred = chosenModel();
   if (chosenModel() !== 'p0.1') bigModel.use(chosenModel()); // stop getting the one just left
   refresh();
 };
@@ -686,6 +698,7 @@ else Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => n
   noGpu = !chip;
   m09Missing = !found || noGpu;
   if (noGpu) {
+    preferred = 'p0.1';
     document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
     $('m11-about').textContent = $('m1-about').textContent = $('m09-about').textContent = 'Needs WebGPU';
     $('no-gpu').showModal();
