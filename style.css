@@ -148,6 +148,9 @@ input[type="radio"]:checked::before { content: "(*)"; }
 #settings-body { height: 100%; overflow-y: auto; }
 #settings-error { margin: 1.25rem 1rem 0; padding: .5rem 1ch; border: 1px solid var(--red); color: var(--red); }
 #settings-body h3 { margin: 0; font: inherit; color: var(--accent); }
+#gpu { margin: 0; padding: 0; }
+#gpu.yes { color: var(--green); }
+#gpu.no { color: var(--red); }
 #settings section { display: grid; gap: .5rem; padding: 1.25rem 1rem 0; }
 #stored li { display: flex; align-items: center; justify-content: space-between; gap: 1ch; min-height: 3.2rem; border-bottom: 1px solid var(--surface0); }
 #stored small { display: block; font-size: .8rem; color: var(--subtext); }

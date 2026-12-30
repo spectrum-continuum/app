@@ -339,6 +339,12 @@ $('side-toggle').onclick = () => toggleSide(document.body.classList.contains('si
 $('scrim').onclick = () => toggleSide(false);
 narrow.onchange = () => toggleSide(!narrow.matches);
 
+// The property alone can exist on a device with no usable graphics chip, so ask for one.
+Promise.resolve(navigator.gpu?.requestAdapter()).catch(() => null).then(adapter => {
+  $('gpu').textContent = adapter ? '✓ WebGPU is supported' : '✗ WebGPU is not supported';
+  $('gpu').className = adapter ? 'yes' : 'no';
+});
+
 // Settings is a window over the page. The browser handles Escape and keeps the keyboard inside it.
 $('settings-open').onclick = () => {
   if (narrow.matches) toggleSide(false);
