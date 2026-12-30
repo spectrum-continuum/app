@@ -137,8 +137,17 @@ main:has(#empty:not([hidden])) #tiles { display: grid; grid-template-columns: re
 #effort:disabled { opacity: .45; cursor: default; }
 #models summary { justify-content: space-between; list-style: none; }
 #models summary::-webkit-details-marker { display: none; }
-#models summary::after { content: "›"; color: var(--quiet); }
-#models details[open] summary::after { rotate: 90deg; }
+#models summary::after { content: "›"; color: var(--quiet); rotate: 90deg; } /* opens below */
+#models details[open] summary::after { rotate: -90deg; }
+/* With room, More models opens beside the menu. The left side, because the menu sits near the right edge. */
+@media (min-width: 900px) and (min-height: 480px) {
+  #models { overflow: visible; }
+  #more { position: relative; }
+  #more > label { position: absolute; right: calc(100% + .75rem); bottom: -.35rem; width: 16rem; background: var(--raise); border: 1px solid var(--line); box-shadow: 0 14px 40px #0004; }
+  #models #more > label:hover { background: var(--soft); }
+  #models summary::after, #models details[open] summary::after { content: "‹"; rotate: none; order: -1; }
+  #models summary { justify-content: start; }
+}
 
 /* Settings and other windows */
 dialog { width: min(26rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 10px; background: var(--base); color: var(--text); }

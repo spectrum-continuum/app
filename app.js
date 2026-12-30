@@ -29,7 +29,7 @@ const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
 const VERSION = '1.7.0b';
-const BUILD = 72;
+const BUILD = 73;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
 });
