@@ -29,7 +29,7 @@ const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
 const VERSION = '1.6.8b';
-const BUILD = 64;
+const BUILD = 65;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
 });
@@ -660,12 +660,9 @@ toggleSide(!narrow.matches);
 $('art').textContent = art.logo();
 document.querySelector('.brand .mark').textContent = art.mark;
 
-// The box that offers the Mac app. No link until the app is released, so until then only this Mac shows it.
-const DOWNLOAD = '';
-if (!desktop && (DOWNLOAD || ['127.0.0.1', 'localhost'].includes(location.hostname))) {
+// The box that offers the Mac app. The "latest release" page stays right across versions.
+if (!desktop) {
   document.querySelector('#get .mark').textContent = art.mark;
-  if (DOWNLOAD) $('get-link').href = DOWNLOAD;
-  else $('get-link').title = 'No download yet: the app is not released';
   $('get').hidden = false;
 }
 $('log').onpointermove = event => {
