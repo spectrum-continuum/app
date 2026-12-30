@@ -4,39 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spectrum</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css">
-<link rel="stylesheet" href="style.css?v=4787db8b">
-<script src="theme.js?v=4787db8b"></script>
+<link rel="icon" href="spectrum-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Ubuntu:wght@300;400;500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=8b4d030c">
+<script src="theme.js?v=8b4d030c"></script>
 </head>
 <body>
-  <div id="rainbow" aria-hidden="true"></div>
-
-  <aside id="side" class="pane" aria-label="Chats">
-    <div class="brand"><pre class="mark" aria-hidden="true"></pre>Spectrum</div>
-    <button id="new" class="row" type="button"><i aria-hidden="true">+</i>New chat</button>
+  <aside id="side" aria-label="Chats">
+    <div class="brand"><img src="spectrum-logo-plain.svg" alt="">Spectrum</div>
+    <button id="new" type="button">+ New chat</button>
+    <input id="search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
     <nav id="chats" aria-label="Past chats"></nav>
-    <button id="settings-open" class="row" type="button" aria-haspopup="dialog"><i aria-hidden="true">*</i>Settings</button>
+    <hr>
+    <aside id="get" aria-label="Spectrum for Mac" hidden>
+      <img src="spectrum-logo.svg" alt="">
+      <p><strong>Spectrum for Mac</strong>The desktop app</p>
+      <a href="https://github.com/spectrum-continuum/spectrum-desktop/releases/latest" target="_blank" rel="noopener" aria-label="Download Spectrum for Mac">Get</a>
+    </aside>
+    <button id="settings-open" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Settings</button>
   </aside>
   <div id="scrim" hidden></div>
 
-  <main class="pane">
-    <button id="side-toggle" type="button" aria-controls="side">[chats]</button>
-
-    <aside id="get" aria-label="Spectrum for Mac" hidden>
-      <span class="beams" aria-hidden="true"><pre class="mark"></pre></span>
-      <p>Use Spectrum on your Mac</p>
-      <a href="https://github.com/spectrum-continuum/spectrum-desktop/releases/latest" target="_blank" rel="noopener">Download for Mac</a>
-    </aside>
+  <main>
+    <button id="side-toggle" type="button" aria-controls="side" aria-label="Show or hide chats" title="Show or hide chats"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/></svg></button>
     <div id="find" hidden>
       <input id="find-text" type="search" placeholder="Find in this chat" aria-label="Find in this chat" autocomplete="off">
       <span id="find-count" role="status"></span>
-      <button id="find-close" type="button" class="plain" aria-label="Close find">x</button>
+      <button id="find-close" type="button" class="plain" aria-label="Close find">×</button>
     </div>
     <div id="log">
       <section id="empty">
-        <pre id="art" aria-hidden="true"></pre>
-        <h1>Say something to Spectrum</h1>
+        <h1>What should we work on?</h1>
         <p id="no-models" hidden>No models downloaded yet. Open Settings and choose one to download.</p>
       </section>
       <ol id="messages"></ol>
@@ -45,38 +43,44 @@
     <div class="dock">
       <p id="error" role="alert" hidden></p>
       <form id="form">
-        <div class="box">
-          <span class="prompt" aria-hidden="true">&gt;</span>
-          <label class="hidden" for="input">Message</label>
-          <textarea id="input" rows="1" placeholder="Message Spectrum"></textarea>
-          <button id="model" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="models">
-            <span id="model-name"></span>
-            <span aria-hidden="true">▲</span>
-          </button>
+        <label class="hidden" for="input">Message</label>
+        <textarea id="input" rows="1" placeholder="Ask Spectrum anything"></textarea>
+        <button id="model" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="models">
+          <span id="model-name"></span>
+          <span aria-hidden="true">▾</span>
+        </button>
           <fieldset id="models" hidden>
             <legend class="hidden">Model</legend>
             <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Our best. Better at code and sums</small></span></label>
             <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small id="m1-about">Simple chat, remembers recent messages</small></span></label>
             <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">One short question at a time</small></span></label>
+            <hr>
+            <button type="button" id="effort" disabled title="This model has no effort levels"><span>Effort</span><span aria-hidden="true">›</span></button>
+            <hr>
             <details id="more">
               <summary>More models</summary>
               <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Tiny experiment, often wrong</small></span></label>
             </details>
           </fieldset>
-        </div>
         <button id="send" aria-label="Send">
-          <span class="up" aria-hidden="true">↵</span>
+          <span class="up" aria-hidden="true">↑</span>
           <span class="stop" aria-hidden="true">■</span>
         </button>
       </form>
       <p id="notice" role="status"></p>
+    </div>
+    <div id="tiles">
+      <button type="button" data-start="Write a Python function that ">Write some code<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg></button>
+      <button type="button" data-start="Explain ">Explain something<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" data-start="Help me write ">Help me write<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3"/></svg></button>
+      <button type="button" data-start="What is ">Do a sum<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6M7 4v6M14 7h6M4.5 15l5 5M9.5 15l-5 5M14 16h6M14 19.5h6"/></svg></button>
     </div>
     <p id="announce" class="hidden" aria-live="polite"></p>
   </main>
 
   <dialog id="settings" class="pane" aria-labelledby="settings-title">
     <h2 id="settings-title">Settings</h2>
-    <button id="settings-close" type="button" aria-label="Close settings">[x]</button>
+    <button id="settings-close" type="button" aria-label="Close settings">×</button>
     <div id="settings-body">
     <p id="settings-error" role="alert" hidden></p>
     <section><p id="gpu">Checking WebGPU…</p></section>
@@ -102,22 +106,17 @@
       </ul>
     </section>
     <form id="theme-form">
-      <h3>Theme</h3>
+      <h3>Appearance</h3>
       <fieldset>
         <legend>Colors</legend>
         <div class="options">
-          <label><input type="radio" name="theme" value="mocha"><span>Mocha</span></label>
-          <label><input type="radio" name="theme" value="gruvbox"><span>Gruvbox</span></label>
-          <label><input type="radio" name="theme" value="black"><span>Black</span></label>
-          <label><input type="radio" name="theme" value="white"><span>White</span></label>
+          <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+          <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+          <label><input type="radio" name="mode" value="system"><span>Match this device</span></label>
         </div>
       </fieldset>
-      <fieldset id="accent-group">
-        <legend>Accent</legend>
-        <div id="accents" class="options"></div>
-      </fieldset>
       <label class="slider"><span>Text size</span><input type="range" name="size" min="12" max="20"></label>
-      <button id="theme-reset" class="plain" type="button">Reset theme</button>
+      <button id="theme-reset" class="plain" type="button">Reset appearance</button>
     </form>
     <p id="version"></p>
     </div>
@@ -151,13 +150,12 @@
     </form>
   </dialog>
 
-  <script src="art.js?v=4787db8b"></script>
-  <script src="catalog.js?v=4787db8b"></script>
-  <script src="store.js?v=4787db8b"></script>
-  <script src="code.js?v=4787db8b"></script>
-  <script src="engine.js?v=4787db8b"></script>
-  <script src="model.js?v=4787db8b"></script>
-  <script src="m09.js?v=4787db8b"></script>
-  <script src="app.js?v=4787db8b"></script>
+  <script src="catalog.js?v=8b4d030c"></script>
+  <script src="store.js?v=8b4d030c"></script>
+  <script src="code.js?v=8b4d030c"></script>
+  <script src="engine.js?v=8b4d030c"></script>
+  <script src="model.js?v=8b4d030c"></script>
+  <script src="m09.js?v=8b4d030c"></script>
+  <script src="app.js?v=8b4d030c"></script>
 </body>
 </html>

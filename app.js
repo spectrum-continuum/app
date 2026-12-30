@@ -28,8 +28,8 @@ const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
 const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
-const VERSION = '1.6.8b';
-const BUILD = 65;
+const VERSION = '1.7.0b';
+const BUILD = 72;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
 });
@@ -91,7 +91,7 @@ function chatRow(chat) {
     row.classList.add('current');
     open.setAttribute('aria-current', 'true');
   }
-  const del = element('button', { type: 'button', className: 'delete', textContent: 'x', onclick: () => drop(chat) });
+  const del = element('button', { type: 'button', className: 'delete', textContent: '×', onclick: () => drop(chat) });
   del.setAttribute('aria-label', `Delete chat: ${chat.title}`);
   const rename = element('button', { type: 'button', className: 'rename', textContent: '✎', onclick: () => edit(row, chat) });
   rename.setAttribute('aria-label', `Rename chat: ${chat.title}`);
@@ -133,7 +133,9 @@ function edit(row, chat) {
 
 function renderChats() {
   $('chats').replaceChildren();
-  for (const [day, group] of Map.groupBy(chats, chat => dayOf(chat.updated))) {
+  const needle = $('search').value.trim().toLowerCase();
+  const wanted = needle ? chats.filter(chat => [chat.title, ...chat.messages.map(m => m.content)].some(text => text.toLowerCase().includes(needle))) : chats;
+  for (const [day, group] of Map.groupBy(wanted, chat => dayOf(chat.updated))) {
     const list = element('ul', {});
     list.append(...group.map(chatRow));
     $('chats').append(element('h2', { textContent: day }), list);
@@ -141,13 +143,11 @@ function renderChats() {
 }
 
 function mark() {
-  const logo = element('pre', { className: 'mark', textContent: art.mark });
-  logo.setAttribute('aria-hidden', 'true');
-  return logo;
+  return element('img', { className: 'mark', src: 'spectrum-logo-plain.svg', alt: '' });
 }
 
 function copyButton(read, label) {
-  const button = element('button', { type: 'button', className: 'copy', textContent: '[copy]' });
+  const button = element('button', { type: 'button', className: 'copy', textContent: 'Copy' });
   button.setAttribute('aria-label', label);
   let timer;
   button.onclick = async () => {
@@ -156,11 +156,11 @@ function copyButton(read, label) {
     } catch (error) {
       return fail('The text was not copied.', error);
     }
-    button.textContent = '[copied]';
+    button.textContent = 'Copied';
     button.setAttribute('aria-label', 'Copied');
     clearTimeout(timer);
     timer = setTimeout(() => {
-      button.textContent = '[copy]';
+      button.textContent = 'Copy';
       button.setAttribute('aria-label', label);
     }, 1500);
   };
@@ -200,12 +200,12 @@ function table([head, ...rows]) {
 
 // Shows a reply, with code in its own box, tables as tables, and bold and inline code.
 function write(text, content) {
-  text.raw = content; // what [copy] takes
+  text.raw = content; // what Copy takes
   text.replaceChildren(...code.blocks(content).flatMap((part, i) => {
     if (!part) return [];
     if (i % 2 === 0) return code.tables(part).flatMap(piece => (typeof piece === 'string' ? marked(piece) : table(piece)));
     const box = element('div', { className: 'code' });
-    box.append(element('pre', { textContent: part, tabIndex: 0 }), copyButton(() => part, 'Copy code'));
+    box.append(copyButton(() => part, 'Copy code'), element('pre', { textContent: part, tabIndex: 0 }));
     return [box];
   }));
 }
@@ -218,8 +218,12 @@ function addMessage({ role, content, thought }) {
   const item = element('li', { className: role });
   const text = element('div', { className: 'text', textContent: content });
   if (role === 'assistant') write(text, content);
-  item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copyButton(() => text.raw ?? text.textContent, role === 'user' ? 'Copy your message' : 'Copy response'));
+  const copy = copyButton(() => text.raw ?? text.textContent, role === 'user' ? 'Copy your message' : 'Copy response');
+  item.append(element('span', { className: 'hidden', textContent: role === 'user' ? 'You: ' : 'Spectrum: ' }), text, copy);
   if (role === 'assistant') {
+    const tools = element('div', { className: 'tools' }); // Try again shows only under the last reply (style.css)
+    tools.append(copy, element('button', { type: 'button', className: 'again', textContent: 'Try again', onclick: tryAgain }));
+    item.append(tools);
     item.prepend(mark());
     text.before(element('p', { className: 'meta', textContent: thought ? thoughtLine(thought) : '', hidden: !thought }));
   }
@@ -270,17 +274,28 @@ function keep(chat) {
   renderChats();
 }
 
-async function send(text) {
+function send(text) {
   const chat = current;
+  chat.title ||= text.slice(0, 40);
+  chat.messages.push({ role: 'user', content: text });
+  addMessage(chat.messages.at(-1));
+  reply(chat);
+}
+
+// Writes the last reply again. The old one comes back if no new one arrives.
+function tryAgain() {
+  if (running || $('send').disabled || current.messages.at(-1)?.role !== 'assistant') return;
+  const old = current.messages.pop();
+  $('messages').lastElementChild.remove();
+  reply(current, old);
+}
+
+async function reply(chat, old) {
   const stop = running = new AbortController();
   $('error').hidden = true;
   refresh();
-
-  chat.title ||= text.slice(0, 40);
-  chat.messages.push({ role: 'user', content: text });
   chat.model = chosenModel();
-  addMessage(chat.messages.at(-1));
-  keep(chat);
+  keep(old ? { ...chat, messages: [...chat.messages, old] } : chat); // the old reply stays saved until there is a new one
 
   const bubble = addMessage({ role: 'assistant', content: '' });
   const meta = bubble.parentElement.querySelector('.meta');
@@ -296,19 +311,19 @@ async function send(text) {
   bubble.parentElement.classList.add('writing', 'thinking'); // writing: no copying half a reply
   $('announce').textContent = 'Thinking';
   toBottom();
-  let reply = '';
+  let answer = '';
   try {
     for await (const piece of engine(chosenModel()).generate(chat.messages, stop.signal, status => {
       if (status === 'Thinking') started = performance.now(); // loading does not count as thinking
-      if (!reply) bubble.textContent = status === 'Thinking' ? '' : status; // download and loading progress
+      if (!answer) bubble.textContent = status === 'Thinking' ? '' : status; // download and loading progress
     }, onToken)) {
       if (!counted) { tokens++; count(); }
-      reply = (reply + piece).trimStart();
-      if (!reply) continue; // nothing to see yet, so keep showing Thinking
+      answer = (answer + piece).trimStart();
+      if (!answer) continue; // nothing to see yet, so keep showing Thinking
       // Follow the reply only if the reader has not scrolled up.
       const log = $('log');
       const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      write(bubble, reply);
+      write(bubble, answer);
       bubble.parentElement.classList.remove('thinking');
       if (atBottom) toBottom();
     }
@@ -318,14 +333,18 @@ async function send(text) {
 
   clearInterval(clock);
   bubble.parentElement.classList.remove('writing');
-  if (reply) {
+  if (answer) {
     const thought = { seconds: Math.max(1, Math.round((performance.now() - started) / 1000)), tokens };
     meta.textContent = thoughtLine(thought);
-    chat.messages.push({ role: 'assistant', content: reply, thought });
-    $('announce').textContent = reply;
+    chat.messages.push({ role: 'assistant', content: answer, thought });
+    $('announce').textContent = answer;
     keep(chat);
   } else {
     bubble.parentElement.remove();
+    if (old) {
+      chat.messages.push(old);
+      if (chat === current) addMessage(old);
+    }
   }
   if (running === stop) {
     running = null;
@@ -629,17 +648,8 @@ $('find-close').onclick = closeFind;
 const shown = desktop ? desktop.version : `${VERSION} (${BUILD})`;
 $('version').textContent = shown ? `Version ${shown}` : '';
 
-// Theme settings
-function accentOption(name) {
-  const label = element('label', {});
-  label.style.setProperty('--swatch', `var(--${name})`);
-  label.append(element('input', { type: 'radio', name: 'accent', value: name }), element('span', { textContent: name[0].toUpperCase() + name.slice(1) }));
-  return label;
-}
+// Appearance settings
 function fillTheme() {
-  const accents = theme.THEMES[theme.settings.theme];
-  $('accent-group').hidden = !accents.length; // Black and White are grayscale
-  $('accents').replaceChildren(...accents.map(accentOption));
   for (const input of $('theme-form').querySelectorAll('input')) {
     const value = theme.settings[input.name];
     if (input.type === 'radio') input.checked = input.value === value;
@@ -648,7 +658,6 @@ function fillTheme() {
 }
 $('theme-form').oninput = ({ target }) => {
   theme.set({ [target.name]: target.value });
-  if (target.name === 'theme') fillTheme(); // each theme has its own accents
 };
 $('theme-form').onsubmit = event => event.preventDefault();
 $('theme-reset').onclick = () => { theme.reset(); fillTheme(); };
@@ -656,24 +665,18 @@ $('theme-reset').onclick = () => { theme.reset(); fillTheme(); };
 $('new').onclick = () => { show(fresh()); if (narrow.matches) toggleSide(false); };
 
 toggleSide(!narrow.matches);
-// The start screen's logo. Its light leans toward the pointer.
-$('art').textContent = art.logo();
-document.querySelector('.brand .mark').textContent = art.mark;
+$('search').oninput = renderChats;
+// A starter puts the first words in the bar, for the person to finish.
+$('tiles').onclick = ({ target }) => {
+  const start = target.closest('button')?.dataset.start; // the click may land on the drawing
+  if (!start) return;
+  $('input').value = start;
+  fitInput();
+  $('input').focus();
+};
 
 // The box that offers the Mac app. The "latest release" page stays right across versions.
-if (!desktop) {
-  document.querySelector('#get .mark').textContent = art.mark;
-  $('get').hidden = false;
-}
-$('log').onpointermove = event => {
-  if ($('empty').hidden) return;
-  const box = $('art').getBoundingClientRect();
-  const x = event.clientX - box.left - box.width / 2;
-  const y = event.clientY - box.top - box.height / 2;
-  // Zero straight across and straight up, so the light never jumps from side to side.
-  $('art').textContent = art.logo(50 * x * y / (x * x + y * y || 1));
-};
-$('log').onpointerleave = () => { $('art').textContent = art.logo(); };
+$('get').hidden = Boolean(desktop);
 
 fillTheme();
 refresh();
