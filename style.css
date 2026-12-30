@@ -170,6 +170,9 @@ input[type="radio"]:checked::before { content: "(*)"; }
 dialog { width: min(26rem, calc(100vw - 2rem)); padding: 1.25rem; border: 1px solid var(--red); background: var(--base); color: var(--text); }
 dialog::backdrop, #scrim { background: #000a; }
 dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: anywhere; }
+#no-gpu form { display: grid; justify-items: center; gap: .75rem; text-align: center; }
+#no-gpu pre { font-size: 1rem; line-height: 1.15; text-align: left; color: var(--accent); }
+#no-gpu p { padding: 0; }
 .actions { display: flex; justify-content: end; gap: .5rem; }
 
 #scrim { position: fixed; z-index: 9; inset: 0; }

@@ -472,6 +472,7 @@ Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => null)]
   if (noGpu) {
     document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
     $('m1-about').textContent = $('m09-about').textContent = 'Needs WebGPU';
+    $('no-gpu').showModal();
   } else if (!found) {
     $('m09-about').textContent = 'Not downloaded yet';
   }
