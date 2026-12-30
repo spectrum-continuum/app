@@ -211,12 +211,17 @@ function show(chat) {
   $('input').focus();
 }
 
-function drop(chat) {
-  $('confirm-name').textContent = chat.title;
+function ask(title, about, keepLabel, deleteLabel, remove) {
+  $('confirm-title').textContent = title;
+  $('confirm-name').textContent = about;
+  $('confirm-keep').textContent = keepLabel;
+  $('confirm-delete').textContent = deleteLabel;
   $('confirm').returnValue = '';
-  $('confirm').onclose = () => { if ($('confirm').returnValue === 'delete') erase(chat); };
+  $('confirm').onclose = () => { if ($('confirm').returnValue === 'delete') remove(); };
   $('confirm').showModal();
 }
+
+const drop = chat => ask('Delete this chat?', chat.title, 'Keep chat', 'Delete chat', () => erase(chat));
 
 function erase(chat) {
   chat.deleted = true;
@@ -333,23 +338,84 @@ $('side-toggle').onclick = () => toggleSide(document.body.classList.contains('si
 $('scrim').onclick = () => toggleSide(false);
 narrow.onchange = () => toggleSide(!narrow.matches);
 
-function toggleTheme(open) {
-  $('theme').hidden = !open;
-  $('theme-open').setAttribute('aria-expanded', open);
+function toggleSettings(open) {
+  $('settings').hidden = !open;
+  $('settings-open').setAttribute('aria-expanded', open);
   if (open) {
     if (narrow.matches) toggleSide(false);
-    $('theme-close').focus();
+    showStored();
+    $('settings-close').focus();
   } else {
-    (narrow.matches ? $('side-toggle') : $('theme-open')).focus();
+    (narrow.matches ? $('side-toggle') : $('settings-open')).focus();
   }
 }
-$('theme-open').onclick = () => toggleTheme($('theme').hidden);
-$('theme-close').onclick = () => toggleTheme(false);
+$('settings-open').onclick = () => toggleSettings($('settings').hidden);
+$('settings-close').onclick = () => toggleSettings(false);
+
+// Settings: the models this browser has downloaded
+async function cached() {
+  const cache = await caches.open(catalog.CACHE);
+  return { cache, urls: (await cache.keys()).map(request => request.url) };
+}
+
+async function showStored() {
+  if ($('settings').hidden) return;
+  let urls = [];
+  try {
+    ({ urls } = await cached());
+  } catch { /* no cache here: everything counts as not downloaded */ }
+  for (const row of $('stored').children) {
+    const id = row.dataset.model;
+    const model = catalog.MODELS[id];
+    const coming = model && bigModel.state(id);
+    let text;
+    let action = '';
+    if (!model) text = 'Small. Loads with the page.';
+    else if (model.folder && onThisMac) text = m09Missing ? 'Not downloaded on this Mac' : 'Kept on this Mac by serve.py';
+    else if (coming) [text, action] = [coming.text, coming.cancellable ? 'Cancel' : ''];
+    else if (catalog.held(urls, id)) [text, action] = [`Downloaded, ${model.size}`, 'Delete'];
+    else if (noGpu) text = 'Needs WebGPU';
+    else [text, action] = [`Not downloaded, ${model.size}`, 'Download'];
+    row.querySelector('small').textContent = text;
+    const button = row.querySelector('button');
+    button.textContent = action;
+    button.hidden = !action;
+    button.setAttribute('aria-label', `${action} Spectrum ${model?.name}`);
+  }
+}
+
+async function deleteModel(id) {
+  if (chosenModel() === id) running?.abort();
+  bigModel.forget(id);
+  try {
+    const { cache, urls } = await cached();
+    await Promise.all(catalog.files(urls, id).map(url => cache.delete(url)));
+  } catch (error) {
+    fail('The model was not deleted.', error);
+  }
+  showStored();
+}
+
+$('stored').onclick = ({ target }) => {
+  if (target.tagName !== 'BUTTON') return;
+  const id = target.closest('li').dataset.model;
+  const { name, size } = catalog.MODELS[id];
+  if (target.textContent === 'Cancel') bigModel.cancel(id);
+  else if (target.textContent === 'Delete') {
+    ask(`Delete Spectrum ${name}?`, `Using it again means downloading ${size} again.`, 'Keep model', 'Delete model', () => deleteModel(id));
+  } else {
+    $('error').hidden = true;
+    bigModel.download(id).catch(error => {
+      if (!error.message.includes('cancelled')) fail(`Spectrum ${name} was not downloaded.`, error);
+    });
+  }
+};
+bigModel.watch(showStored);
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || $('confirm').open) return;
   if (!$('models').hidden) { toggleModels(false); $('model').focus(); }
-  else if (!$('theme').hidden) toggleTheme(false);
+  else if (!$('settings').hidden) toggleSettings(false);
   else if (!$('scrim').hidden) toggleSide(false);
 });
 

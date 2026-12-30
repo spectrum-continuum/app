@@ -4,16 +4,12 @@
 import { AutoModelForCausalLM, AutoTokenizer, InterruptableStoppingCriteria, TextStreamer, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0';
 import { chatPrompt } from './prompt.mjs';
+import './catalog.js';
 
 const onThisMac = ['127.0.0.1', 'localhost'].includes(self.location.hostname);
 env.localModelPath = new URL('.', self.location).pathname;
 
-// Each website download is pinned to the version that was tested, so a later upload can't change what visitors run.
-const MODELS = {
-  m1: { name: 'M1', repo: 'continuum-spectrum/spectrum-m1', revision: 'c13b7cfbb02b219bdeaa6c3c3cbc2da55703a888' },
-  'm0.9': { name: 'M0.9', repo: 'continuum-spectrum/spectrum-m0.9', revision: '70f359b65ed9a22ca9c7dcd3cba38850331ba0a5',
-    folder: 'downloaded/m0.9' },
-};
+const { MODELS } = self.catalog;
 const MAX_QUESTION = 2000; // letters; keeps a very long paste from stalling the model
 const WINDOW = 512; // tokens M1 was trained to see, question and reply together
 const M1_REPLY = 400;
@@ -79,7 +75,11 @@ async function answer(id, which, messages, stop) {
 }
 
 let queue = Promise.resolve(); // one reply at a time
-onmessage = ({ data: { id, model, messages, stop } }) => {
+onmessage = ({ data: { id, model, messages, stop, download } }) => {
+  if (download) { // Settings: fetch and keep the files, without chatting
+    load(download).then(() => postMessage({ downloaded: true }), error => postMessage({ error: String(error.message ?? error) }));
+    return;
+  }
   if (stop) return stoppers.get(id)?.interrupt();
   const stopper = new InterruptableStoppingCriteria();
   stoppers.set(id, stopper);

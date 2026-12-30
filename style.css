@@ -46,11 +46,11 @@ button { padding: 0; background: none; border: 0; cursor: pointer; }
 /* A pane is a box whose title sits on its top border. */
 .pane { position: relative; border: 1px solid var(--overlay); background: var(--base); }
 main.pane:focus-within { border-color: var(--accent); }
-#side-toggle, #theme-title, #theme-close { position: absolute; z-index: 2; top: -.8em; padding: 0 1ch; background: var(--base); line-height: 1.5; }
-#side-toggle, #theme-title { left: 1ch; }
-#theme-close { right: 1ch; }
-#side-toggle::after, #theme-close::after { content: ""; position: absolute; inset: -.7rem 0; } /* a taller target than the text */
-#side-toggle:hover, #theme-close:hover { background: var(--accent); color: var(--crust); }
+#side-toggle, #settings-title, #settings-close { position: absolute; z-index: 2; top: -.8em; padding: 0 1ch; background: var(--base); line-height: 1.5; }
+#side-toggle, #settings-title { left: 1ch; }
+#settings-close { right: 1ch; }
+#side-toggle::after, #settings-close::after { content: ""; position: absolute; inset: -.7rem 0; } /* a taller target than the text */
+#side-toggle:hover, #settings-close:hover { background: var(--accent); color: var(--crust); }
 
 /* Rainbow bar, in blocks. While a reply is being written, light steps along it. */
 #rainbow { position: fixed; z-index: 30; inset: 0 0 auto; height: .4rem; overflow: hidden;
@@ -142,9 +142,15 @@ input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; ma
 input[type="radio"]::before { content: "( )"; }
 input[type="radio"]:checked::before { content: "(*)"; }
 
-/* Theme */
-#theme { flex: none; width: 19rem; }
-#theme-form { height: 100%; display: grid; align-content: start; gap: 1.5rem; padding: 1.25rem 1rem 1rem; overflow-y: auto; }
+/* Settings */
+#settings { flex: none; width: 19rem; }
+#settings-body { height: 100%; overflow-y: auto; }
+#settings-body h3 { margin: 0; font: inherit; color: var(--accent); }
+#settings section { display: grid; gap: .5rem; padding: 1.25rem 1rem 0; }
+#stored li { display: flex; align-items: center; justify-content: space-between; gap: 1ch; min-height: 3.2rem; border-bottom: 1px solid var(--surface0); }
+#stored small { display: block; font-size: .8rem; color: var(--subtext); }
+#stored button { flex: none; font-size: .8rem; }
+#theme-form { display: grid; align-content: start; gap: 1.5rem; padding: 1.25rem 1rem 1rem; }
 #theme-form legend, .slider span { padding-bottom: .5rem; color: var(--subtext); }
 .options { display: grid; grid-template-columns: 1fr 1fr; }
 .options label { display: flex; align-items: center; gap: 1ch; min-height: 2.1rem; padding: 0 .5ch; color: var(--swatch, inherit); cursor: pointer; }
@@ -167,14 +173,14 @@ dialog p { padding-block: .5rem 1.25rem; color: var(--subtext); overflow-wrap: a
 #scrim { position: fixed; z-index: 9; inset: 0; }
 @media (max-width: 1000px) {
   /* No room for both panels: Theme takes the place of the chat list, so the chat stays visible. */
-  body:has(#theme:not([hidden])) #side { display: none; }
+  body:has(#settings:not([hidden])) #side { display: none; }
 }
 @media (max-width: 700px) {
   body { padding: 1.4rem .4rem .4rem; }
   #side { position: fixed; z-index: 10; inset: 1.4rem auto .4rem .4rem; }
   /* Over the lower part, so the chat stays visible while you change it. */
-  #theme { position: fixed; z-index: 10; inset: auto .4rem .4rem; width: auto; }
-  #theme-form { max-height: 60dvh; }
+  #settings { position: fixed; z-index: 10; inset: auto .4rem .4rem; width: auto; }
+  #settings-body { max-height: 60dvh; }
   #log { padding-inline: .75rem; }
   .dock { padding-inline: .5rem; }
 }
