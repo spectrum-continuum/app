@@ -1,4 +1,4 @@
-// Runs Spectrum M1 and M0.9 away from the page, so typing and scrolling stay smooth.
+// Runs Spectrum M1.1, M1 and M0.9 away from the page, so typing and scrolling stay smooth.
 // Transformers.js does the math on the Mac's graphics chip (WebGPU). On this Mac the model files come from
 // Hugging Face; on this Mac M0.9 comes from downloaded/m0.9/ instead, which serve.py fills from its release.
 import { AutoModelForCausalLM, AutoTokenizer, InterruptableStoppingCriteria, TextStreamer, env }
@@ -54,7 +54,7 @@ async function answer(id, which, messages, stop) {
   if (stop.interrupted) return;
   status('Thinking');
   // Each model gets the format it was trained on. M0.9 only reads the newest message.
-  const m1 = which === 'm1';
+  const m1 = which.startsWith('m1'); // M1.1 was trained on the same format as M1
   const size = text => tokenizer.encode(text).length;
   const prompt = m1
     ? chatPrompt(messages, text => size(text) <= M1_PROMPT)

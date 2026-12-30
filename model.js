@@ -11,6 +11,8 @@
 
   // The browser keeps the download and only asks whether it changed, so a newly published model is picked up.
   async function download(name) {
+    const desktop = typeof window === 'undefined' ? null : window.desktop; // the app has its own installed copy
+    if (desktop?.read) return new Response(await desktop.read(name));
     const response = await fetch(FOLDER + name, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Could not load ${name} (${response.status}).`);
     return response;
@@ -50,6 +52,7 @@
 
   const api = {
     load,
+    forget() { loading = null; }, // after it was uninstalled or downloaded again
     reply,
     async *generate(messages, signal) {
       const model = await load();

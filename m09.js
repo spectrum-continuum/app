@@ -123,6 +123,7 @@
     },
     watch(listener) { changed = listener; },
   };
+  window.m11 = { generate: (...args) => generate('m1.1', ...args) };
   window.m1 = { generate: (...args) => generate('m1', ...args) };
   window.m09 = { generate: (...args) => generate('m0.9', ...args), available };
 })();

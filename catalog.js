@@ -2,6 +2,7 @@
 // Each is pinned to the version that was tested, so a later upload can't change what visitors run.
 (() => {
   const MODELS = {
+    'm1.1': { name: 'M1.1', size: '820 MB', repo: 'continuum-spectrum/spectrum-m1.1', revision: '226d53ee544e877a933ec5d6df6e1de85fa4098b' },
     m1: { name: 'M1', size: '820 MB', repo: 'continuum-spectrum/spectrum-m1', revision: 'c13b7cfbb02b219bdeaa6c3c3cbc2da55703a888' },
     'm0.9': { name: 'M0.9', size: '820 MB', repo: 'continuum-spectrum/spectrum-m0.9', revision: '70f359b65ed9a22ca9c7dcd3cba38850331ba0a5',
       folder: 'downloaded/m0.9' },

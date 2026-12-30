@@ -23,9 +23,12 @@ function history(action, ...args) {
   }
 }
 
-const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1' };
-const engine = id => ({ 'p0.1': window.model, 'm0.9': window.m09, m1: window.m1 })[id];
+const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
+// Set by the desktop app (web/app/), where M1 runs outside the page and models are installed on the computer.
+const desktop = window.desktop;
+const engine = id => ({ 'p0.1': window.model, 'm0.9': window.m09, m1: desktop || window.m1, 'm1.1': window.m11 })[id];
 const NOTICES = {
+  'm1.1': 'M1.1 downloads about 820 MB the first time. It can be wrong, and it remembers only recent messages.',
   m1: 'M1 downloads about 820 MB the first time. It can be wrong, and it remembers only recent messages.',
   'p0.1': 'P0.1 is often wrong and only reads your latest message.',
   'm0.9': 'M0.9 can be wrong and agree with false claims. It only reads your latest message.',
@@ -35,20 +38,23 @@ const NOTICES = {
 const onThisMac = ['127.0.0.1', 'localhost'].includes(location.hostname);
 let m09Missing = false;
 let noGpu = false;
+let onDisk = []; // the desktop app's models: {id, installed, size}
+const installed = id => onDisk.some(model => model.id === id && model.installed);
+const GET_ONE = 'Download a model in Settings to start chatting.';
 const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: python3 serve.py --get-m09';
-const NO_GPU = 'M1 and M0.9 need a browser with WebGPU. Switch to P0.1 to send.';
+const NO_GPU = 'M1.1, M1 and M0.9 need a browser with WebGPU. Switch to P0.1 to send.';
 const chosenModel = () => document.querySelector('[name="model"]:checked').value;
 
 // Send doubles as Stop.
 function refresh() {
   const id = chosenModel();
-  const missing = (id === 'm1' && noGpu) || (id === 'm0.9' && m09Missing);
+  const missing = desktop ? !installed(id) : (id.startsWith('m1') && noGpu) || (id === 'm0.9' && m09Missing);
   document.body.classList.toggle('busy', Boolean(running));
   $('send').setAttribute('aria-label', running ? 'Stop' : 'Send');
   $('send').disabled = !running && missing;
   $('model-name').textContent = MODELS[id];
   $('model').setAttribute('aria-label', `Model: Spectrum ${MODELS[id]}`);
-  $('notice').textContent = missing ? (noGpu ? NO_GPU : M09_MISSING) : NOTICES[id];
+  $('notice').textContent = missing ? (desktop ? GET_ONE : noGpu ? NO_GPU : M09_MISSING) : NOTICES[id];
 }
 
 function element(tag, props) {
@@ -340,7 +346,7 @@ $('scrim').onclick = () => toggleSide(false);
 narrow.onchange = () => toggleSide(!narrow.matches);
 
 // The property alone can exist on a device with no usable graphics chip, so ask for one.
-Promise.resolve(navigator.gpu?.requestAdapter()).catch(() => null).then(adapter => {
+if (!desktop) Promise.resolve(navigator.gpu?.requestAdapter()).catch(() => null).then(adapter => {
   $('gpu').textContent = adapter ? '✓ WebGPU is supported' : '✗ WebGPU is not supported';
   $('gpu').className = adapter ? 'yes' : 'no';
 });
@@ -363,6 +369,7 @@ async function cached() {
 }
 
 async function showStored() {
+  if (desktop) return updateDesktop();
   if (!$('settings').open) return;
   let urls = [];
   try {
@@ -416,6 +423,78 @@ $('stored').onclick = ({ target }) => {
 };
 bigModel.watch(showStored);
 
+// The desktop app keeps its models as files on the computer, and ships with none.
+const downloads = new Map(); // id → {stop, fraction} while it is downloading
+const megabytes = bytes => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+
+function drawDesktop() {
+  for (const { id, installed: here, size } of onDisk) {
+    const row = $('stored').querySelector(`[data-model="${id}"]`);
+    const radio = document.querySelector(`[name="model"][value="${id}"]`);
+    if (!row || !radio) continue;
+    const coming = downloads.get(id);
+    row.querySelector('small').textContent = coming ? `Downloading ${Math.round(coming.fraction * 100)}%`
+      : `${here ? 'Installed' : 'Not downloaded'}, ${megabytes(size)}`;
+    const button = row.querySelector('button');
+    button.textContent = coming ? 'Cancel' : here ? 'Uninstall' : 'Download';
+    button.hidden = false;
+    button.setAttribute('aria-label', `${button.textContent} Spectrum ${MODELS[id]}`);
+    radio.disabled = !here;
+    radio.closest('label').querySelector('small').textContent = here
+      ? (id === 'm1' ? 'Our newest model' : 'Early prototype') : 'Not downloaded';
+  }
+  // Never leave a model chosen that is not there, if another one is.
+  const ready = onDisk.find(model => model.installed);
+  if (ready && !installed(chosenModel())) document.querySelector(`[name="model"][value="${ready.id}"]`).checked = true;
+  refresh();
+}
+
+async function updateDesktop() {
+  try {
+    onDisk = await desktop.models();
+  } catch (error) {
+    fail('The installed models could not be checked.', error);
+  }
+  drawDesktop();
+}
+
+async function getModel(id) {
+  const coming = { stop: new AbortController(), fraction: 0 };
+  downloads.set(id, coming);
+  drawDesktop();
+  try {
+    await desktop.download(id, fraction => { coming.fraction = fraction; drawDesktop(); }, coming.stop.signal);
+  } catch (error) {
+    if (!coming.stop.signal.aborted) fail(`Spectrum ${MODELS[id]} was not downloaded.`, error);
+  }
+  downloads.delete(id);
+  if (id === 'p0.1') model.forget();
+  updateDesktop();
+}
+
+async function uninstall(id) {
+  if (chosenModel() === id) running?.abort();
+  try {
+    await desktop.uninstall(id);
+    if (id === 'p0.1') model.forget();
+  } catch (error) {
+    fail(`Spectrum ${MODELS[id]} was not uninstalled.`, error);
+  }
+  updateDesktop();
+}
+
+if (desktop) $('stored').onclick = ({ target }) => {
+  if (target.tagName !== 'BUTTON') return;
+  const id = target.closest('li').dataset.model;
+  if (downloads.has(id)) return downloads.get(id).stop.abort();
+  if (!installed(id)) {
+    $('settings-error').hidden = true;
+    return getModel(id);
+  }
+  const size = megabytes(onDisk.find(model => model.id === id).size);
+  ask(`Uninstall Spectrum ${MODELS[id]}?`, `Using it again means downloading ${size} again.`, 'Keep model', 'Uninstall', () => uninstall(id));
+};
+
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || $('confirm').open || $('settings').open) return;
   if (!$('models').hidden) { toggleModels(false); $('model').focus(); }
@@ -467,21 +546,32 @@ refresh();
 history();
 show(fresh());
 if (!onThisMac) {
-  $('m09-about').textContent = 'Our earlier model, for short questions. 820 MB download';
+  $('m09-about').textContent = 'An older model, for short questions. 820 MB download';
   NOTICES['m0.9'] = 'M0.9 downloads about 820 MB the first time. It can be wrong and agree with false claims.';
   refresh();
 }
+if (desktop) {
+  // No WebGPU needed, and no M0.9.
+  $('gpu').parentElement.hidden = true;
+  for (const id of ['m1.1', 'm0.9']) { // the app has neither yet
+    document.querySelector(`[name="model"][value="${id}"]`).closest('label').hidden = true;
+    $('stored').querySelector(`[data-model="${id}"]`).hidden = true;
+  }
+  document.querySelector('[name="model"][value="m1"]').checked = true;
+  NOTICES.m1 = 'M1 can be wrong, and it remembers only recent messages.';
+  updateDesktop();
+}
 // A browser can offer WebGPU and still find no graphics chip to use, so ask before anyone downloads M0.9.
-Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => null)]).then(([found, chip]) => {
+else Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => null)]).then(([found, chip]) => {
   noGpu = !chip;
   m09Missing = !found || noGpu;
   if (noGpu) {
     document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
-    $('m1-about').textContent = $('m09-about').textContent = 'Needs WebGPU';
+    $('m11-about').textContent = $('m1-about').textContent = $('m09-about').textContent = 'Needs WebGPU';
     $('no-gpu').showModal();
   } else if (!found) {
     $('m09-about').textContent = 'Not downloaded yet';
   }
   refresh();
 });
-model.load().catch(() => {}); // get ready early; if this fails, sending tries again and shows why
+if (!desktop) model.load().catch(() => {}); // get ready early; if this fails, sending tries again and shows why

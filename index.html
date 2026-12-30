@@ -6,8 +6,8 @@
 <title>Spectrum</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/hack-font@3.3.0/build/web/hack.css">
-<link rel="stylesheet" href="style.css?v=feca09f5">
-<script src="theme.js?v=feca09f5"></script>
+<link rel="stylesheet" href="style.css?v=0260b246">
+<script src="theme.js?v=0260b246"></script>
 </head>
 <body>
   <div id="rainbow" aria-hidden="true"></div>
@@ -44,8 +44,9 @@
           </button>
           <fieldset id="models" hidden>
             <legend class="hidden">Model</legend>
-            <label><input type="radio" name="model" value="m1" checked><span>Spectrum M1<small id="m1-about">Our newest model. 820 MB download</small></span></label>
-            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">Our earlier model, for short questions</small></span></label>
+            <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Our newest model. 820 MB download</small></span></label>
+            <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small id="m1-about">The model before M1.1. 820 MB download</small></span></label>
+            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">An older model, for short questions</small></span></label>
             <details id="more">
               <summary>More models</summary>
               <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Early prototype</small></span></label>
@@ -71,6 +72,10 @@
     <section aria-labelledby="stored-title">
       <h3 id="stored-title">Models</h3>
       <ul id="stored">
+        <li data-model="m1.1">
+          <span>Spectrum M1.1<small></small></span>
+          <button type="button" class="plain" hidden></button>
+        </li>
         <li data-model="m1">
           <span>Spectrum M1<small></small></span>
           <button type="button" class="plain" hidden></button>
@@ -128,19 +133,19 @@
   \    /     \    /
    '.           .'
      '-._____.-'</pre>
-      <h2 id="no-gpu-title">M1 and M0.9 won’t work on this device</h2>
+      <h2 id="no-gpu-title">M1.1, M1 and M0.9 won’t work on this device</h2>
       <p>This browser doesn’t show WebGPU, which they need. The small P0.1 model will still work.</p>
       <button class="plain">Exit</button>
     </form>
   </dialog>
 
-  <script src="art.js?v=feca09f5"></script>
-  <script src="catalog.js?v=feca09f5"></script>
-  <script src="store.js?v=feca09f5"></script>
-  <script src="code.js?v=feca09f5"></script>
-  <script src="engine.js?v=feca09f5"></script>
-  <script src="model.js?v=feca09f5"></script>
-  <script src="m09.js?v=feca09f5"></script>
-  <script src="app.js?v=feca09f5"></script>
+  <script src="art.js?v=0260b246"></script>
+  <script src="catalog.js?v=0260b246"></script>
+  <script src="store.js?v=0260b246"></script>
+  <script src="code.js?v=0260b246"></script>
+  <script src="engine.js?v=0260b246"></script>
+  <script src="model.js?v=0260b246"></script>
+  <script src="m09.js?v=0260b246"></script>
+  <script src="app.js?v=0260b246"></script>
 </body>
 </html>
