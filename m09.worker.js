@@ -3,7 +3,7 @@
 // Hugging Face; on this Mac M0.9 comes from downloaded/m0.9/ instead, which serve.py fills from its release.
 import { AutoModelForCausalLM, AutoTokenizer, InterruptableStoppingCriteria, TextStreamer, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0';
-import { chatPrompt } from './prompt.mjs';
+import { chatPrompt, sampling } from './prompt.mjs';
 import './catalog.js';
 
 const onThisMac = ['127.0.0.1', 'localhost'].includes(self.location.hostname);
@@ -49,7 +49,7 @@ function load(id) {
   return loading;
 }
 
-async function answer(id, which, messages, stop) {
+async function answer(id, which, messages, stop, again) {
   const [tokenizer, model] = await load(which);
   if (stop.interrupted) return;
   status('Thinking');
@@ -69,14 +69,14 @@ async function answer(id, which, messages, stop) {
     ...tokenizer(prompt),
     max_new_tokens: m1 ? Math.min(M1_REPLY, WINDOW - size(prompt)) : 40,
     ...(m1 && { eos_token_id: tokenizer.encode('<|endoftext|>')[0] }),
-    do_sample: false,
+    ...sampling(messages, again),
     streamer,
     stopping_criteria: stop,
   });
 }
 
 let queue = Promise.resolve(); // one reply at a time
-onmessage = ({ data: { id, model, messages, stop, download } }) => {
+onmessage = ({ data: { id, model, messages, stop, download, again } }) => {
   if (download) { // Settings: fetch and keep the files, without chatting
     load(download).then(() => postMessage({ downloaded: true }), error => postMessage({ error: String(error.message ?? error) }));
     return;
@@ -85,7 +85,7 @@ onmessage = ({ data: { id, model, messages, stop, download } }) => {
   const stopper = new InterruptableStoppingCriteria();
   stoppers.set(id, stopper);
   queue = queue
-    .then(() => answer(id, model, messages, stopper))
+    .then(() => answer(id, model, messages, stopper, again))
     .then(() => postMessage({ id, done: true }), error => postMessage({ id, error: String(error.message ?? error) }))
     .finally(() => stoppers.delete(id));
 };

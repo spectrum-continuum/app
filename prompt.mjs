@@ -15,3 +15,9 @@ export function chatPrompt(messages, fits) {
   while (question && !fits(build())) question = question.slice(Math.ceil(question.length / 8)); // one very long paste: keep its end
   return build();
 }
+
+// The likeliest word every time keeps facts and sums steady, but then a joke is always the same joke and
+// "Try again" changes nothing. Only those two pick with some chance.
+export const sampling = (messages, again) => again || /\bjokes?\b/i.test(messages.at(-1).content)
+  ? { do_sample: true, temperature: 0.7, top_p: 0.9 }
+  : { do_sample: false };

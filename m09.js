@@ -53,7 +53,7 @@
     return entry.done;
   }
 
-  async function* generate(model, messages, signal, onStatus = () => {}, onToken = () => {}) {
+  async function* generate(model, messages, signal, onStatus = () => {}, onToken = () => {}, again = false) {
     const fetching = downloads.get(model);
     if (fetching) { // don't download the same files twice
       fetching.heard.add(onStatus);
@@ -75,7 +75,7 @@
     used.addEventListener('message', listen);
     used.addEventListener('error', broke);
     signal.addEventListener('abort', stop);
-    used.postMessage({ id, model, messages: messages.map(({ role, content }) => ({ role, content })) });
+    used.postMessage({ id, model, again, messages: messages.map(({ role, content }) => ({ role, content })) });
     try {
       while (!signal.aborted) {
         if (!queue.length) await new Promise(done => { wake = done; });

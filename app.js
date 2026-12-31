@@ -28,8 +28,8 @@ const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
 const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
-const VERSION = '1.7.0b';
-const BUILD = 74;
+const VERSION = '1.7.1b';
+const BUILD = 75;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
 });
@@ -316,7 +316,7 @@ async function reply(chat, old) {
     for await (const piece of engine(chosenModel()).generate(chat.messages, stop.signal, status => {
       if (status === 'Thinking') started = performance.now(); // loading does not count as thinking
       if (!answer) bubble.textContent = status === 'Thinking' ? '' : status; // download and loading progress
-    }, onToken)) {
+    }, onToken, Boolean(old))) { // old: this is Try again
       if (!counted) { tokens++; count(); }
       answer = (answer + piece).trimStart();
       if (!answer) continue; // nothing to see yet, so keep showing Thinking
