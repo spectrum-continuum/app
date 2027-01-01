@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Spectrum: email confirmed</title>
+<link rel="icon" href="spectrum-logo.svg" type="image/svg+xml">
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; text-align: center;
+  font: 1rem/1.5 Ubuntu, system-ui, sans-serif; background: #141714; color: #e8efe9; }
+img { width: 4rem; height: 4rem; }
+h1 { margin: 0; font: 400 1.9rem/1.2 "New York", ui-serif, Georgia, serif; }
+p { margin: 0; max-width: 22rem; color: #96a399; }
+</style>
+<img src="spectrum-logo.svg" alt="Spectrum">
+<h1 id="title">Email confirmed</h1>
+<p id="text">Go back to the Spectrum app and sign in. You can close this tab.</p>
+<script>
+// Supabase puts either sign-in keys or an error after the address. Read the error, then remove both.
+const sent = new URLSearchParams(location.hash.slice(1) || location.search);
+if (sent.has('error')) {
+  document.getElementById('title').textContent = 'That link didn’t work';
+  document.getElementById('text').textContent = 'It may be old or already used. Open the Spectrum app and try signing in.';
+}
+history.replaceState(null, '', location.pathname);
+</script>
+</html>

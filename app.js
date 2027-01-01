@@ -28,10 +28,11 @@ const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
 const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
-const VERSION = '1.7.1b';
-const BUILD = 75;
+const VERSION = '1.7.2b';
+const BUILD = 77;
 const inApp = id => ({ // M0.9 only reads the newest message
-  generate: (messages, signal, onStatus) => desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id),
+  generate: (messages, signal, onStatus, onToken, again) =>
+    desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id, onToken, again),
 });
 const engine = id => desktop && id !== 'p0.1' ? inApp(id)
   : ({ 'p0.1': window.model, 'm0.9': window.m09, m1: window.m1, 'm1.1': window.m11 })[id];
