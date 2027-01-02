@@ -28,8 +28,8 @@ const MODELS = { 'p0.1': 'P0.1', 'm0.9': 'M0.9', m1: 'M1', 'm1.1': 'M1.1' };
 const desktop = window.desktop;
 // 1 . major . secondary (up to two digits), b for beta. BUILD is the number of commits to the web client:
 // git rev-list --count HEAD -- web ':!web/app'   (add one for the commit being made)
-const VERSION = '1.7.2b';
-const BUILD = 77;
+const VERSION = '1.7.8b';
+const BUILD = 83;
 const inApp = id => ({ // M0.9 only reads the newest message
   generate: (messages, signal, onStatus, onToken, again) =>
     desktop.generate(id === 'm0.9' ? messages.slice(-1) : messages, signal, onStatus, id, onToken, again),
@@ -48,7 +48,8 @@ const onThisMac = ['127.0.0.1', 'localhost'].includes(location.hostname);
 let m09Missing = false;
 let noGpu = false;
 let onDisk = []; // the desktop app's models: {id, installed, size}
-const installed = id => onDisk.some(model => model.id === id && model.installed);
+let extras = []; // ids of installed models that only this Mac lists (see app/extra.js)
+const installed = id => extras.includes(id) || onDisk.some(model => model.id === id && model.installed);
 const GET_ONE = 'Download a model in Settings to start chatting.';
 const M09_MISSING = 'M0.9 isn’t downloaded yet. Stop the server, then run: python3 serve.py --get-m09';
 const NO_GPU = 'M1.1, M1 and M0.9 need a browser with WebGPU. Switch to P0.1 to send.';
@@ -200,10 +201,20 @@ function table([head, ...rows]) {
 }
 
 // Shows a reply, with code in its own box, tables as tables, and bold and inline code.
+// A desktop reply notes each tool it used on a line of its own: "Tool: name (what it was asked)".
+const TOOL_LINE = /^Tool: (calculator|convert|weather|wikipedia|read_page) \((.*)\)$/m;
+const toolName = id => document.querySelector(`#tool-settings [value="${id}"]`).nextElementSibling.textContent;
+const withTools = piece => piece.split(new RegExp(TOOL_LINE.source, 'gm')).flatMap((part, i, all) => {
+  if (i % 3 === 1) return [element('p', { className: 'used', textContent: `Used ${toolName(part)}: ${all[i + 1]}` })];
+  if (i % 3 === 2 || !part.trim()) return [];
+  return code.tables(part.replace(/^\n+|\n+$/g, '')).flatMap(bit => (typeof bit === 'string' ? marked(bit) : table(bit)));
+});
+
 function write(text, content) {
   text.raw = content; // what Copy takes
   text.replaceChildren(...code.blocks(content).flatMap((part, i) => {
     if (!part) return [];
+    if (i % 2 === 0 && desktop && TOOL_LINE.test(part)) return withTools(part);
     if (i % 2 === 0) return code.tables(part).flatMap(piece => (typeof piece === 'string' ? marked(piece) : table(piece)));
     const box = element('div', { className: 'code' });
     box.append(copyButton(() => part, 'Copy code'), element('pre', { textContent: part, tabIndex: 0 }));
@@ -383,6 +394,7 @@ function toggleModels(open) {
   if (document.querySelector('#more :checked')) $('more').open = true; // never hide the chosen one
   $('model').setAttribute('aria-expanded', open);
   if (open) document.querySelector('[name="model"]:checked').focus();
+  if (open && desktop) listExtras();
 }
 $('model').onclick = () => toggleModels($('models').hidden);
 $('models').onchange = () => {
@@ -488,13 +500,12 @@ bigModel.watch(showStored);
 // The desktop app keeps its models as files on the computer, and ships with none.
 const downloads = new Map(); // id → {stop, fraction} while it is downloading
 const ABOUT_INSTALLED = {
-  'm1.1': 'Our best. Better at code and sums', m1: 'Simple chat, remembers recent messages',
-  'm0.9': 'One short question at a time', 'p0.1': 'Tiny experiment, often wrong',
+  'm1.1': 'Better at code and sums', m1: 'Simple chat, remembers recent messages',
 };
 const megabytes = bytes => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
 function drawDesktop() {
-  $('no-models').hidden = !onDisk.length || onDisk.some(model => model.installed); // an empty list means it could not be checked
+  $('no-models').hidden = !onDisk.length || extras.length > 0 || onDisk.some(model => model.installed); // an empty list means it could not be checked
   for (const { id, installed: here, size } of onDisk) {
     const row = $('stored').querySelector(`[data-model="${id}"]`);
     const radio = document.querySelector(`[name="model"][value="${id}"]`);
@@ -507,8 +518,8 @@ function drawDesktop() {
     button.hidden = false;
     button.setAttribute('aria-label', `${button.textContent} Spectrum ${MODELS[id]}`);
     radio.disabled = !here;
-    radio.closest('label').querySelector('small').textContent = here
-      ? ABOUT_INSTALLED[id] : 'Not downloaded';
+    const about = radio.closest('label').querySelector('small'); // models under More models have none
+    if (about) about.textContent = here ? ABOUT_INSTALLED[id] : 'Not downloaded';
   }
   // Never leave a model chosen that is not there, if another one is.
   const ready = onDisk.find(model => model.installed);
@@ -523,6 +534,43 @@ async function updateDesktop() {
     fail('The installed models could not be checked.', error);
   }
   drawDesktop();
+}
+
+// The app may list more models than the page knows about. Each installed version gets a line in the menu.
+async function listExtras() {
+  let models;
+  try {
+    models = await window.__TAURI__.core.invoke('extras');
+  } catch (error) {
+    return fail('The installed models could not be checked.', error);
+  }
+  $('tool-settings').hidden = !models.length; // only these models can use tools
+  const chosen = chosenModel();
+  const focused = $('models').contains(document.activeElement);
+  document.querySelectorAll('#models .extra').forEach(label => label.remove());
+  extras = [];
+  const top = $('models').querySelector('label'); // newest first: these go above the rest
+  for (const { name, versions } of models) {
+    for (const { id, key, installed: here } of versions) {
+      if (!here) continue;
+      extras.push(id);
+      const version = key === 'full' ? 'Uncompressed' : 'Compressed';
+      MODELS[id] = `${name.replace(/^Spectrum /, '')} ${version}`; // short; the menu and button add what they need
+      NOTICES[id] = `${MODELS[id]} can be wrong.`;
+      const radio = element('input', { type: 'radio', name: 'model', value: id, checked: id === chosen });
+      const text = element('span', { textContent: `Spectrum ${name.replace(/^Spectrum /, '')}` });
+      text.append(element('small', { textContent: `${version} · can use tools` }));
+      const label = element('label', { className: 'extra' });
+      label.append(radio, text);
+      top.before(label);
+    }
+  }
+  if (!document.querySelector('[name="model"]:checked')) document.querySelector('[name="model"][value="m1.1"]').checked = true;
+  // The chat's own model may only now be in the list.
+  const wanted = current?.model ?? preferred;
+  if (!running && extras.includes(wanted)) document.querySelector(`[name="model"][value="${wanted}"]`).checked = true;
+  drawDesktop();
+  if (focused) document.querySelector('[name="model"]:checked').focus();
 }
 
 async function getModel(id) {
@@ -548,6 +596,14 @@ async function uninstall(id) {
     fail(`Spectrum ${MODELS[id]} was not uninstalled.`, error);
   }
   updateDesktop();
+}
+
+// Which tools are on. bridge.js reads the same list and sends it with each message.
+if (desktop) {
+  const boxes = [...$('tool-settings').querySelectorAll('input')];
+  const on = JSON.parse(localStorage.getItem('tools') ?? '["calculator","convert"]'); // web ones start off
+  for (const box of boxes) box.checked = on.includes(box.value);
+  $('tool-settings').onchange = () => localStorage.setItem('tools', JSON.stringify(boxes.filter(box => box.checked).map(box => box.value)));
 }
 
 if (desktop) $('stored').onclick = ({ target }) => {
@@ -692,7 +748,8 @@ if (desktop) {
   $('gpu').parentElement.hidden = true;
   NOTICES['m1.1'] = NOTICES.m1 = 'It can be wrong, and it remembers only recent messages.';
   NOTICES['m0.9'] = 'M0.9 can be wrong and agree with false claims. It only reads your latest message.';
-  updateDesktop();
+  updateDesktop().then(listExtras);
+  $('settings').addEventListener('close', listExtras);
 }
 // A browser can offer WebGPU and still find no graphics chip to use, so ask before anyone downloads M0.9.
 else Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => null)]).then(([found, chip]) => {
@@ -701,10 +758,8 @@ else Promise.all([m09.available(), navigator.gpu?.requestAdapter().catch(() => n
   if (noGpu) {
     preferred = 'p0.1';
     document.querySelector('[name="model"][value="p0.1"]').checked = true; // start on one that works
-    $('m11-about').textContent = $('m1-about').textContent = $('m09-about').textContent = 'Needs WebGPU';
+    $('m11-about').textContent = $('m1-about').textContent = 'Needs WebGPU';
     $('no-gpu').showModal();
-  } else if (!found) {
-    $('m09-about').textContent = 'Not downloaded yet';
   }
   refresh();
 });

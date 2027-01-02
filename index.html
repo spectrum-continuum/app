@@ -6,8 +6,8 @@
 <title>Spectrum</title>
 <link rel="icon" href="spectrum-logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Ubuntu:wght@300;400;500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=059c5f4f">
-<script src="theme.js?v=059c5f4f"></script>
+<link rel="stylesheet" href="style.css?v=3790fcd2">
+<script src="theme.js?v=3790fcd2"></script>
 </head>
 <body>
   <aside id="side" aria-label="Chats">
@@ -51,15 +51,17 @@
         </button>
           <fieldset id="models" hidden>
             <legend class="hidden">Model</legend>
-            <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Our best. Better at code and sums</small></span></label>
+            <label><input type="radio" name="model" value="m1.1" checked><span>Spectrum M1.1<small id="m11-about">Better at code and sums</small></span></label>
             <label><input type="radio" name="model" value="m1"><span>Spectrum M1<small id="m1-about">Simple chat, remembers recent messages</small></span></label>
-            <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9<small id="m09-about">One short question at a time</small></span></label>
             <hr>
             <button type="button" id="effort" disabled title="This model has no effort levels"><span>Effort</span><span aria-hidden="true">›</span></button>
             <hr>
             <details id="more">
               <summary>More models</summary>
-              <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1<small>Tiny experiment, often wrong</small></span></label>
+              <div>
+                <label><input type="radio" name="model" value="m0.9"><span>Spectrum M0.9</span></label>
+                <label><input type="radio" name="model" value="p0.1"><span>Spectrum P0.1</span></label>
+              </div>
             </details>
           </fieldset>
         <button id="send" aria-label="Send">
@@ -105,6 +107,15 @@
         </li>
       </ul>
     </section>
+    <fieldset id="tool-settings" hidden>
+      <h3>Tools</h3>
+      <p>Weather, Wikipedia and web pages send what you ask to those sites. P0.1, M0.9, M1 and M1.1 can’t use tools.</p>
+      <label><input type="checkbox" value="calculator"><span>Calculator</span></label>
+      <label><input type="checkbox" value="convert"><span>Unit converter</span></label>
+      <label><input type="checkbox" value="weather"><span>Weather (Open-Meteo)</span></label>
+      <label><input type="checkbox" value="wikipedia"><span>Wikipedia</span></label>
+      <label><input type="checkbox" value="read_page"><span>Read a web page</span></label>
+    </fieldset>
     <form id="theme-form">
       <h3>Appearance</h3>
       <fieldset>
@@ -150,12 +161,12 @@
     </form>
   </dialog>
 
-  <script src="catalog.js?v=059c5f4f"></script>
-  <script src="store.js?v=059c5f4f"></script>
-  <script src="code.js?v=059c5f4f"></script>
-  <script src="engine.js?v=059c5f4f"></script>
-  <script src="model.js?v=059c5f4f"></script>
-  <script src="m09.js?v=059c5f4f"></script>
-  <script src="app.js?v=059c5f4f"></script>
+  <script src="catalog.js?v=3790fcd2"></script>
+  <script src="store.js?v=3790fcd2"></script>
+  <script src="code.js?v=3790fcd2"></script>
+  <script src="engine.js?v=3790fcd2"></script>
+  <script src="model.js?v=3790fcd2"></script>
+  <script src="m09.js?v=3790fcd2"></script>
+  <script src="app.js?v=3790fcd2"></script>
 </body>
 </html>
